@@ -3,6 +3,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from platform_backend.api.agent_routes import router as agent_router
+from platform_backend.api.harness_routes import router as harness_router
 from platform_backend.api.routes import router as api_router
 from platform_backend.repair.routes import router as repair_router
 
@@ -23,4 +25,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(api_router)
+app.include_router(harness_router)
+app.include_router(agent_router)
 app.include_router(repair_router)

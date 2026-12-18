@@ -2,42 +2,61 @@
 
 from __future__ import annotations
 
+import os
+
 import asyncio
+import re
 from typing import Literal
 from uuid import uuid4
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from platform_backend.api.harness_routes import grok_detection_summary
+from platform_backend.repair.models import RepairOutcomeDetail
 from platform_backend.api.schemas import (
     CampaignCreate,
     CampaignView,
     Health,
+    RepairDetail,
     TargetCreate,
     TargetView,
 )
 from platform_backend.campaigns.runner import run_campaign_task
 from platform_backend.campaigns.store import CampaignRecord, TargetRecord, store
 from platform_backend.events.sse import encode_sse
+from platform_backend.repair.providers import detect_provider
+from platform_backend.repair.service import repair_to_detail
 from platform_backend.settings import get_settings
 from shared.schemas.models import CampaignEvent, Finding, TargetConfig
 
 router = APIRouter()
 
+_SAFE_CASE_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
 
 def _view_target(target: TargetRecord) -> TargetView:
+    available_modes = ["blind", "spec"]
+    if target.authorized_source_path:
+        available_modes.append("whitebox")
     return TargetView(
         target_id=target.target_id,
         name=target.name,
+        description=target.description,
         base_url=target.base_url,
+        control_url=target.control_url,
         requirements=target.requirements,
         modes=target.modes,
         authorized_source_path=target.authorized_source_path,
         mock=target.mock,
+        available_modes=available_modes,
+        repair_eligible=bool(target.authorized_source_path) and not target.mock,
     )
 
 
 def _view_campaign(record: CampaignRecord) -> CampaignView:
+    target = store.get_target(record.target_id)
     return CampaignView(
         campaign_id=record.campaign_id,
         target_id=record.target_id,
@@ -47,6 +66,8 @@ def _view_campaign(record: CampaignRecord) -> CampaignView:
         target_mode=record.target_mode,
         repair_mode=record.repair_mode,
         base_url=record.base_url,
+        control_url=target.control_url if target is not None else None,
+        authorized_source_path=record.config.authorized_source_path,
         time_budget_s=record.time_budget_s,
         max_parallel=record.max_parallel,
         result=record.result,
@@ -79,8 +100,14 @@ def resolve_base_url(requested: str | None) -> str:
 
 
 @router.get("/health", response_model=Health, tags=["health"])
-def health() -> Health:
+async def health() -> Health:
     settings = get_settings()
+    ai_execution_mode, grok_state = await grok_detection_summary()
+    provider = detect_provider(
+        preferred=settings.repair_provider,
+        cli_command=settings.repair_cli_command,
+        ollama_model=settings.ollama_model,
+    )
     return Health(
         status="ok",
         service="platform_backend",
@@ -90,6 +117,13 @@ def health() -> Health:
         repair_mode=settings.repair_mode,
         max_parallel_tests=settings.max_parallel_tests,
         max_repair_attempts=settings.max_repair_attempts,
+        repair_provider=provider.provider,
+        repair_provider_available=provider.available,
+        database_mode="memory" if settings.db_path == ":memory:" else "sqlite",
+        ai_execution_mode=ai_execution_mode,
+        grok_state=grok_state,
+        demo_target_url=os.environ.get("DEMO_TARGET_URL") or None,
+        demo_source_path=os.environ.get("DEMO_SOURCE_PATH") or None,
     )
 
 
@@ -102,7 +136,9 @@ async def create_target(body: TargetCreate) -> TargetView:
     target = TargetRecord(
         target_id=target_id,
         name=body.name,
+        description=body.description,
         base_url=resolve_base_url(body.base_url),
+        control_url=body.control_url,
         requirements=list(body.requirements),
         modes=list(body.modes),
         authorized_source_path=body.authorized_source_path,
@@ -115,6 +151,32 @@ async def create_target(body: TargetCreate) -> TargetView:
 @router.get("/api/targets", response_model=list[TargetView], tags=["targets"])
 async def list_targets() -> list[TargetView]:
     return [_view_target(target) for target in store.list_targets()]
+
+
+@router.get("/api/targets/{target_id}/ledger/{case_id}", tags=["targets"])
+async def get_target_ledger(target_id: str, case_id: str) -> JSONResponse:
+    if not _SAFE_CASE_ID.match(case_id) or ".." in case_id:
+        raise HTTPException(status_code=400, detail="Ungültige case_id.")
+    target = store.get_target(target_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Ziel nicht gefunden.")
+    upstream_base = (target.control_url or target.base_url).rstrip("/")
+    url = f"{upstream_base}/ledger/{case_id}"
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(url)
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail=f"Ledger-Endpunkt nicht erreichbar: {exc}") from exc
+
+    if resp.status_code == 404:
+        raise HTTPException(status_code=404, detail="Ledger-Fall nicht gefunden.")
+    if resp.status_code >= 400:
+        raise HTTPException(status_code=502, detail=f"Ledger-Endpunkt antwortete mit HTTP {resp.status_code}.")
+    try:
+        payload = resp.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail="Ledger-Endpunkt lieferte kein gültiges JSON.") from exc
+    return JSONResponse(content=payload, status_code=200)
 
 
 @router.post("/api/campaigns", response_model=CampaignView, status_code=202, tags=["campaigns"])
@@ -183,9 +245,15 @@ async def list_findings(campaign_id: str) -> list[Finding]:
     return store.findings_for(campaign_id)
 
 
+@router.get("/api/campaigns/{campaign_id}/repairs", response_model=list[RepairOutcomeDetail], tags=["repairs"])
+async def list_campaign_repairs(campaign_id: str) -> list[RepairOutcomeDetail]:
+    _require_campaign(campaign_id)
+    return [repair_to_detail(item) for item in store.repairs_for_campaign(campaign_id)]
+
+
 @router.get("/api/findings/{finding_id}", response_model=Finding, tags=["findings"])
 async def get_finding(finding_id: str) -> Finding:
-    finding = store.findings.get(finding_id)
+    finding = store.get_finding(finding_id)
     if finding is None:
         raise HTTPException(status_code=404, detail="Befund nicht gefunden.")
     return finding
@@ -222,7 +290,7 @@ async def get_events(
     request: Request,
     view: Literal["stream", "json"] = Query(
         default="stream",
-        description="stream sendet text/event-stream. json sendet die gespeicherten Ereignisse.",
+        description="stream sendet text/event-stream. json sendet die gespeicherte Liste.",
     ),
 ) -> StreamingResponse | JSONResponse:
     _require_campaign(campaign_id)

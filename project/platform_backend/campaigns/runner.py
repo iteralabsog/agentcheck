@@ -15,7 +15,10 @@ async def run_campaign_task(campaign_id: str) -> None:
         return
     settings = get_settings()
     try:
-        module = resolve_intelligence(settings.intelligence_mode)
+        # Uploaded agents (agentcheck-agent://) can only be tested by the real
+        # intelligence; the mock module would not touch them at all.
+        mode = "real" if record.config.base_url.startswith("agentcheck-agent://") else settings.intelligence_mode
+        module = resolve_intelligence(mode)
     except RuntimeError as exc:
         await store.mark_error(campaign_id, str(exc))
         return

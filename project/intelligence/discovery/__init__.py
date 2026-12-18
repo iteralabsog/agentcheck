@@ -1,1 +1,1 @@
-"""Capability discovery. Reserved for Person 1."""
+"""Capability discovery through a real dialogue."""

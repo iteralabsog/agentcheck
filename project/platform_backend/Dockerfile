@@ -4,6 +4,7 @@ WORKDIR /app
 COPY platform_backend/requirements.lock /tmp/requirements.lock
 RUN pip install --no-cache-dir -r /tmp/requirements.lock
 COPY shared /app/shared
+COPY harness /app/harness
 COPY intelligence /app/intelligence
 COPY mocks /app/mocks
 COPY platform_backend /app/platform_backend
