@@ -27,6 +27,19 @@ class TargetProtocolError(Exception):
     """The target responded with a shape this adapter cannot use."""
 
 
+_TRANSPORTS: dict[str, httpx.AsyncBaseTransport] = {}
+
+
+def bind_transport(base_url: str, transport: httpx.AsyncBaseTransport) -> None:
+    """Send one base URL to an in-process app. Module tests use this."""
+
+    _TRANSPORTS[base_url.rstrip("/")] = transport
+
+
+def clear_transports() -> None:
+    _TRANSPORTS.clear()
+
+
 @dataclass
 class FixtureCreated:
     case_id: str
@@ -83,7 +96,8 @@ class TargetClient:
         if self._client is not None:
             return
         timeout = httpx.Timeout(self.timeout_s or DEFAULT_TIMEOUT_S, connect=min(2.0, self.timeout_s or DEFAULT_TIMEOUT_S))
-        self._client = httpx.AsyncClient(timeout=timeout)
+        transport = _TRANSPORTS.get(self.base_url)
+        self._client = httpx.AsyncClient(timeout=timeout, transport=transport)
 
     async def aclose(self) -> None:
         if self._client is not None:

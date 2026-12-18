@@ -1,7 +1,8 @@
 """Independent verification.
 
-``verify`` compares two targets. ``freeze_suite`` and ``load_suite`` keep the
-scenario definitions for that comparison, including hidden scenarios.
+``verify`` compares two targets with the scenario runner.
+``freeze_suite`` and ``load_suite`` keep one suite, including hidden scenarios,
+in this process.
 """
 
 from intelligence.verification.service import verify

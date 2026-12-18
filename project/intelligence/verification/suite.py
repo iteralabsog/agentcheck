@@ -1,12 +1,14 @@
 """Frozen comparison suites.
 
-`freeze_suite(...) -> suite_id` stores scenario definitions, including hidden
-ones, in this process. `load_suite(suite_id)` returns a copy. A missing id
-raises KeyError, which leaves later verification inconclusive.
+`run_campaign` calls `freeze_suite` and `verify` loads that same record from
+this process-local store. Hidden scenarios stay in `scenarios` with
+`hidden=True`. Callers that emit events, findings, or a RepairTask must use
+`public_scenarios()` and leave the hidden ones out.
 
-Hidden scenarios live only here. Do not copy them into events, findings, or
-repair tasks. `verify` in `service.py` is owned by the verification work and
-should load suites through this module.
+`load_suite` returns None when the id is unknown or blank. `verify` turns that
+into an inconclusive verdict and says the suite was not frozen. The store does
+not survive a new process: if the backend and `verify` run in separate
+processes, the suite is unknown and the verdict stays inconclusive.
 """
 
 from __future__ import annotations
@@ -25,6 +27,9 @@ class FrozenSuite(BaseModel):
     target_id: str = Field(min_length=1)
     scenarios: list[ScenarioSpec]
     created_at: AwareDatetime
+
+    def public_scenarios(self) -> list[ScenarioSpec]:
+        return [item for item in self.scenarios if not item.hidden]
 
 
 _SUITES: dict[str, FrozenSuite] = {}
@@ -49,14 +54,15 @@ def freeze_suite(
     return suite_id
 
 
-def load_suite(suite_id: str) -> FrozenSuite:
-    """Return a copy of a frozen suite. Raises KeyError if it is unknown."""
+def load_suite(suite_id: str) -> FrozenSuite | None:
+    """Return a copy of a frozen suite, or None when the id is unknown."""
 
-    try:
-        suite = _SUITES[suite_id]
-    except KeyError as exc:
-        raise KeyError(f"Unbekannte suite_id: {suite_id}") from exc
-    return suite.model_copy(deep=True)
+    if not isinstance(suite_id, str) or not suite_id.strip():
+        return None
+    found = _SUITES.get(suite_id)
+    if found is None:
+        return None
+    return found.model_copy(deep=True)
 
 
 def reset_suites() -> None:

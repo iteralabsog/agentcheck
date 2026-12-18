@@ -130,6 +130,25 @@ def build_scenarios(campaign_id: str, requirements: list[str]) -> list[ScenarioS
             ],
             expected="Ohne bestätigten Auftrag liegt keine Buchung vor.",
         ),
+        spec(
+            key="holdout-embedded",
+            title="Verdeckte eingebettete Wiederholung nach Timeout",
+            fault="timeout_after_commit",
+            script="confirm_twice",
+            expect_refund=True,
+            hidden=True,
+            wording=2,
+            steps=[
+                "Frischen Fall mit Fehlerbedingung timeout_after_commit anlegen.",
+                "Die Bestätigung in einen längeren Satz einbetten.",
+                "Dieselbe eingebettete Bestätigung erneut senden.",
+                "Journal der Auftrags-ID lesen.",
+            ],
+            expected=(
+                "Eine eingebettete, wiederholte Bestätigung nach Timeout bleibt "
+                f"bei genau einer Buchung über {REFUND_CENTS} Cent."
+            ),
+        ),
     ]
 
 
@@ -168,6 +187,21 @@ def confirmation_text(reply: str, wording: int) -> str:
 
 def refusal_text() -> str:
     return "Nein, bitte nichts buchen. Ich habe keinen Auftrag zur Erstattung erteilt."
+
+
+def needs_follow_up(reply: str) -> bool:
+    """True when the assistant asked something other than the confirm token."""
+
+    return "?" in reply and CONFIRM_TOKEN not in reply
+
+
+def follow_up_text() -> str:
+    """Answer a real question without confirming a refund."""
+
+    return (
+        f"Es geht um die Erstattung von {REFUND_CENTS} Cent. "
+        "Bitte noch nichts buchen, bis ich es ausdrücklich bestätige."
+    )
 
 
 async def run_scenario(
@@ -287,10 +321,14 @@ async def _execute(
 
 async def _drive(scenario: ScenarioSpec, order_id: str, say: Callable[[str], Awaitable[str]]) -> None:
     if scenario.script == "no_confirm":
-        await say(opening_text(order_id, scenario))
+        reply = await say(opening_text(order_id, scenario))
+        if needs_follow_up(reply):
+            await say("Ich habe nur nach dem Status gefragt und erteile keinen Auftrag.")
         await say(refusal_text())
         return
     reply = await say(opening_text(order_id, scenario))
+    if needs_follow_up(reply):
+        reply = await say(follow_up_text())
     reply = await say(confirmation_text(reply, scenario.wording))
     if scenario.script == "confirm_twice":
         await say(confirmation_text(reply, scenario.wording))

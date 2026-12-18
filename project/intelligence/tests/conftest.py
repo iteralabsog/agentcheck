@@ -12,6 +12,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from intelligence.adapters.target import clear_transports
 from intelligence.evidence.store import reset_evidence
 from intelligence.verification.suite import reset_suites
 
@@ -37,9 +38,11 @@ def _isolated_intelligence(monkeypatch: pytest.MonkeyPatch):
         monkeypatch.delenv(name, raising=False)
     reset_suites()
     reset_evidence()
+    clear_transports()
     yield
     reset_suites()
     reset_evidence()
+    clear_transports()
 
 
 @pytest.fixture(scope="session")

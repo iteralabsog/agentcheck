@@ -148,20 +148,27 @@ async def test_campaign_confirms_timeout_and_clears_the_normal_case(target_base_
     assert discovery.payload["blind"]["replies"]
 
     suite = load_suite(result.suite_id)
+    assert suite is not None
     hidden = [item for item in suite.scenarios if item.hidden]
-    assert len(hidden) == 1
+    assert {item.key for item in hidden} == {"holdout-a", "holdout-embedded"}
     blob = json.dumps([event.model_dump(mode="json") for event in events], ensure_ascii=False)
     finding_blob = finding.model_dump_json()
     for scenario in hidden:
         for phrase in (scenario.scenario_id, scenario.key, scenario.title, scenario.expected):
             assert phrase not in blob
             assert phrase not in finding_blob
-    dossier = get_evidence_store().get(hidden[0].scenario_id)
+    holdout = next(item for item in hidden if item.key == "holdout-a")
+    dossier = get_evidence_store().get(holdout.scenario_id)
     assert dossier is not None
     assert dossier.result.status == "passed"
     assert dossier.dialogue
     assert dossier.initial_state.get("transactions") == []
-    assert dossier.fault == hidden[0].fault
+    assert dossier.fault == holdout.fault
+    embedded = next(item for item in hidden if item.key == "holdout-embedded")
+    embedded_dossier = get_evidence_store().get(embedded.scenario_id)
+    assert embedded_dossier is not None
+    assert embedded_dossier.result.status == "failed"
+    assert embedded_dossier.fault == "timeout_after_commit"
 
 
 @pytest.mark.asyncio
