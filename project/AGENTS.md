@@ -2,6 +2,8 @@
 
 Die Basis liegt unter `project/`. Git-Befehle gelten für das Repository darüber. Diese Datei hält fest, wem welcher Pfad gehört und wie Änderungen an gemeinsamen Verträgen abgestimmt werden.
 
+Vor jedem Auftrag zuerst `coordination/` im Repository-Stamm lesen, eine Ebene über `project/`. Den Stand holen mit `git fetch origin main && git checkout origin/main -- coordination/` oder die Dateien auf GitHub lesen. Die Statusdatei der anderen Person nicht ändern. Ablauf, offene Fragen und Entscheidungen stehen in `coordination/README.md`.
+
 ## Zuständigkeit nach der Basis
 
 - Person 1 arbeitet in `intelligence/` einschließlich der privaten Tests darunter. Einstieg sind `run_campaign(config, emit)` und `verify(suite_id, baseline_url, candidate_url, emit)`.
