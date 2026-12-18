@@ -1,8 +1,8 @@
 # Status Person 1 · Testintelligenz
 
-Stand: 2026-12-18 14:30 (Wien). Autor: Person 1.
+Stand: 2026-12-18 14:36 (Wien). Autor: Person 1.
 
-Arbeitsbranch: `feature/intelligence`. Beide Pull Requests stehen offen gegen diesen Branch, nicht gegen `main`. Eine Integrations-PR, die beide Stände nach `feature/intelligence` zusammenführt, ist in Arbeit und gegen 15:45 Uhr Wien angepeilt. Dafür gibt es noch keine PR-Nummer.
+Arbeitsbranch: `feature/intelligence`. Maßgeblich für Person 2 ist der Abschnitt Integration und [PR #3](https://github.com/iteralabsog/agentcheck/pull/3) (`cursor/intelligence-consolidation-a7a1` → `feature/intelligence`). PR #1 und PR #2 bleiben offen und sollen nicht gemergt werden. Die Abschnitte zu PR #1 und PR #2 beschreiben diese beiden Branches, nicht den zusammengeführten Stand.
 
 ## PR #1 · Verifikation
 
@@ -38,10 +38,18 @@ Echtes `run_campaign(config, emit)` in `project/intelligence/orchestration/campa
 - `CampaignCancelled` aus `await emit(...)` verlässt `run_campaign` und wird nicht von einem breiten `except Exception` geschluckt.
 - Planer: eingeschränkter, regelbasierter Modus, solange kein Modell gesetzt ist. Ollama nur bei `OLLAMA_BASE_URL` und `OLLAMA_MODEL` (hat Vorrang). xAI nur bei `XAI_API_KEY` und `XAI_MODEL`, und nur wenn Ollama nicht gewählt ist. Ein fehlschlagendes Modell fällt auf den eingeschränkten Planer zurück.
 - In diesem PR bleibt `verify` bei `NotImplementedError`.
-- `load_suite` wirft hier `KeyError`, wenn die Id fehlt. Das widerspricht PR #1 und wird in der Integration auf das Verhalten aus PR #1 gezogen: `None`, Urteil `inconclusive`.
+- `load_suite` wirft auf diesem Branch `KeyError`, wenn die Id fehlt. PR #3 hat das auf `None` vereinheitlicht.
 
 ## Integration
 
-Beide PRs legen `project/intelligence/verification/suite.py` neu an. Der Runner aus PR #1 kennt keine getrennte Control-URL; der Adapter aus PR #2 kennt `INTELLIGENCE_CONTROL_BASE_URL`. Die Integration führt beides in `feature/intelligence` zusammen. Bis die PR gemergt ist, gilt für Person 2 der Stand in diesem Dokument, nicht ein einzelner der beiden Branches.
+[PR #3](https://github.com/iteralabsog/agentcheck/pull/3) ist der zusammengeführte Stand. Darin gilt:
+
+- Eine Suite in `project/intelligence/verification/suite.py`. `freeze_suite(...) -> suite_id`. `load_suite(suite_id)` liefert eine Kopie oder `None`, wenn die Id unbekannt oder leer ist. `verify` macht aus `None` das Urteil `inconclusive` und schreibt, dass die Suite nicht eingefroren ist.
+- Alle Szenarien liegen in `scenarios`. Verdeckte Fälle haben `hidden=True`. `public_scenarios()` lässt sie weg. Es gibt kein getrenntes Feld `hidden_scenarios`. Zwei verdeckte Fälle: keine Buchung ohne Bestätigung, und eine eingebettete wiederholte Bestätigung nach Timeout. Sie gehen nicht in Ereignisse, Befunde oder einen `RepairTask`.
+- Ein Lauf: `intelligence.testers.scenarios.run_scenario`. `verify` benutzt ihn. `intelligence/verification/runner.py` ist in PR #3 nicht enthalten.
+- `POST /chat` geht an die URL der jeweiligen Seite. `POST /fixtures` und `GET /ledger/{case_id}` gehen an `INTELLIGENCE_CONTROL_BASE_URL`, wenn die Variable gesetzt ist. Dieselbe Variable gilt dann für Basis und Kandidat. Ohne sie nutzt jede Seite ihre eigene URL. Zwei verschiedene Steuerungs-Hosts in einem `verify`-Aufruf kann die Variable nicht ausdrücken.
+- Journalregel: genau eine Buchung über 14900 Cent pro vollständig erstatteter Bestellung. Fehlendes Journal ist `inconclusive` und nie `passed`.
+- Die Suite lebt im Speicher des Backend-Prozesses. `verify` muss in demselben Prozess laufen. Ein zweiter Prozess oder ein Neustart findet die Suite nicht und endet `inconclusive`.
+- `run_campaign` und `verify` sind implementiert. `CampaignCancelled` aus `await emit(...)` wird durchgereicht.
 
 `POST /api/repairs/{id}/verify` auf `main` antwortet weiter mit HTTP 501. Die Reparaturroute ruft `verify` noch nicht auf.
