@@ -33,7 +33,7 @@ function RepairVerdict({ repair }: { repair: RepairDetail }) {
   if (!hasVerdict && attempts === null) {
     return repair.status === "succeeded" ? (
       <p className="mt-1 text-[11px] font-medium text-slate-700">
-        Patch erzeugt – noch nicht unabhängig verifiziert.
+        Patch created — not yet independently verified.
       </p>
     ) : null;
   }
@@ -47,10 +47,10 @@ function RepairVerdict({ repair }: { repair: RepairDetail }) {
     <div className={`mt-1.5 flex flex-wrap items-center gap-2 rounded border px-2 py-1 text-[11px] ${tone}`}>
       <span className="font-semibold">
         {verified
-          ? "Unabhängig verifiziert"
+          ? "Independently verified"
           : repair.verified === false
-            ? "Nicht verifiziert – Fehler besteht weiter oder Prüfung fehlgeschlagen"
-            : "Patch erzeugt – noch nicht unabhängig verifiziert"}
+            ? "Not verified — issue persists or verification failed"
+            : "Patch created — not yet independently verified"}
       </span>
       {repair.verdict ? <span className="font-mono">Urteil: {repair.verdict}</span> : null}
       {attempts !== null ? (
@@ -87,13 +87,13 @@ export function RepairPanel({
   let blockReason: string | null = null;
   if (isDisabledMode) {
     blockReason =
-      "Reparatur deaktiviert (REPAIR_MODE=disabled). Es wird kein Patch ausgeführt.";
+      "Repair disabled (REPAIR_MODE=disabled). No patch will be applied.";
   } else if (isMockFinding) {
     blockReason =
-      "Mock-Befund: darf keinen realen CLI-Reparaturlauf auslösen.";
+      "Mock finding: cannot trigger a real CLI repair.";
   } else if (!hasSourceAccess) {
     blockReason =
-      "Berichtsmodus: keine lokale Quellkopie freigegeben.";
+      "Report mode: no local source copy authorized.";
   }
 
   async function onStartFixAndVerify() {
@@ -106,11 +106,11 @@ export function RepairPanel({
     setVerification(null);
 
     try {
-      setStepLabel("Bereite RepairTask vor …");
+      setStepLabel("Preparing repair task …");
       const task = await prepareRepair(finding.id);
       setPreparedTask(task);
 
-      setStepLabel("Führe Reparatur-CLI aus …");
+      setStepLabel("Running repair CLI …");
       const detail = await createRepair(task, campaignId ?? undefined);
       setRepair(detail);
 
@@ -119,18 +119,18 @@ export function RepairPanel({
       }
 
       if (detail.status === "succeeded") {
-        setStepLabel("Lade Git-Diff …");
+        setStepLabel("Loading Git diff …");
         try {
           const diff = await fetchRepairDiff(detail.repair_id);
           setDiffData(diff);
         } catch (diffErr) {
           setError(
-            diffErr instanceof Error ? diffErr.message : "Diff konnte nicht geladen werden.",
+            diffErr instanceof Error ? diffErr.message : "Could not load diff.",
           );
         }
 
         if (!detail.verification) {
-          setStepLabel("Führe Vorher/Nachher-Verifikation aus …");
+          setStepLabel("Running before/after verification …");
           try {
             const verifyBody = {
               ...(suiteId ? { suite_id: suiteId } : {}),
@@ -143,13 +143,13 @@ export function RepairPanel({
             setError(
               verifyErr instanceof Error
                 ? verifyErr.message
-                : "Verifikation fehlgeschlagen.",
+                : "Verification failed.",
             );
           }
         }
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Reparaturlauf fehlgeschlagen.");
+      setError(caught instanceof Error ? caught.message : "Repair failed.");
     } finally {
       setBusy(false);
       setStepLabel(null);
@@ -162,7 +162,7 @@ export function RepairPanel({
     }
     setBusy(true);
     setError(null);
-    setStepLabel("Führe Vorher/Nachher-Verifikation aus …");
+    setStepLabel("Running before/after verification …");
     try {
       const verifyBody = {
         ...(suiteId ? { suite_id: suiteId } : {}),
@@ -172,7 +172,7 @@ export function RepairPanel({
       const result = await verifyRepair(repair.repair_id, verifyBody);
       setVerification(result);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Verifikation fehlgeschlagen.");
+      setError(caught instanceof Error ? caught.message : "Verification failed.");
     } finally {
       setBusy(false);
       setStepLabel(null);
@@ -200,7 +200,7 @@ export function RepairPanel({
             </p>
           ) : (
             <p className="mt-0.5 text-xs text-slate-600">
-              Isolierter Patch-Versuch mit anschließendem Git-Diff und Vorher/Nachher-Verifikation.
+              Isolated patch attempt followed by a Git diff and before/after verification.
             </p>
           )}
         </div>
@@ -209,11 +209,11 @@ export function RepairPanel({
           <button
             type="button"
             disabled={Boolean(blockReason) || busy}
-            title={blockReason ?? "Reparatur und Verifikation starten"}
+            title={blockReason ?? "Start repair and verification"}
             onClick={() => void onStartFixAndVerify()}
             className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
           >
-            {busy ? (stepLabel ?? "Läuft …") : "Fix & Verify starten"}
+            {busy ? (stepLabel ?? "Running …") : "Start Fix & Verify"}
           </button>
 
           {repair && repair.status === "succeeded" ? (
@@ -223,7 +223,7 @@ export function RepairPanel({
               onClick={() => void onRunVerifyOnly()}
               className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-400"
             >
-              Verifikation ausführen
+              Run verification
             </button>
           ) : null}
         </div>
@@ -245,7 +245,7 @@ export function RepairPanel({
             <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">
-                  Reparatur blockiert{repair.provider ? ` (${repair.provider})` : ""}
+                  Repair blocked{repair.provider ? ` (${repair.provider})` : ""}
                 </span>
                 <span className="font-mono text-[11px]">{repair.repair_id}</span>
               </div>
@@ -255,7 +255,7 @@ export function RepairPanel({
               {effectiveTask ? (
                 <details className="mt-2" open>
                   <summary className="cursor-pointer font-medium text-amber-900">
-                    Bereinigter RepairTask (JSON)
+                    Sanitized repair task (JSON)
                   </summary>
                   <pre className="mt-1.5 max-h-60 overflow-auto rounded border border-amber-200 bg-white p-2.5 font-mono text-[11px] text-slate-800">
                     {JSON.stringify(effectiveTask, null, 2)}
@@ -269,9 +269,9 @@ export function RepairPanel({
             <div className="rounded-md border border-red-300 bg-red-50 p-3 text-xs text-red-900">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">
-                  Reparatur fehlgeschlagen
+                  Repair failed
                   {typeof repair.attempt === "number" && typeof repair.max_attempts === "number"
-                    ? ` (Versuch ${repair.attempt}/${repair.max_attempts})`
+                    ? ` (attempt ${repair.attempt}/${repair.max_attempts})`
                     : ""}
                 </span>
                 <span className="font-mono text-[11px]">{repair.repair_id}</span>
@@ -295,7 +295,7 @@ export function RepairPanel({
             <div className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-950">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">
-                  Patch erzeugt{repair.provider ? ` via ${repair.provider}` : ""}
+                  Patch created{repair.provider ? ` via ${repair.provider}` : ""}
                 </span>
                 <span className="font-mono text-[11px]">{repair.repair_id}</span>
               </div>

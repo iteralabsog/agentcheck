@@ -48,15 +48,15 @@ function ActiveRunRow({ run, extraMs }: { run: HarnessActiveRun; extraMs: number
       <span className="font-medium text-slate-900">{roleLabel(run.role)}</span>
       {run.label ? <span className="text-slate-600">· {run.label}</span> : null}
       <span className="rounded bg-slate-100 px-1 font-mono text-[10px] text-slate-600">
-        {run.state === "queued" ? "wartet" : "läuft"}
+        {run.state === "queued" ? "queued" : "running"}
       </span>
       {repair ? (
         <span className="rounded bg-violet-100 px-1 font-mono text-[10px] text-violet-900">
-          isolierte Reparatur
+          isolated repair
         </span>
       ) : null}
       <span className="ml-auto font-mono text-[11px] text-slate-500">
-        {run.state === "queued" ? "in Warteschlange" : formatDuration(elapsed)}
+        {run.state === "queued" ? "queued" : formatDuration(elapsed)}
       </span>
       {run.last_activity ? (
         <span className="w-full truncate pl-3.5 text-[11px] text-slate-500" title={run.last_activity}>
@@ -90,7 +90,7 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
       applyStatus(next);
       setLoadError(null);
     } catch (caught) {
-      setLoadError(caught instanceof Error ? caught.message : "Grok-Status nicht abrufbar.");
+      setLoadError(caught instanceof Error ? caught.message : "Could not load Grok status.");
     }
   }, [applyStatus]);
 
@@ -149,7 +149,7 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
     } catch (caught) {
       setCheckMessage({
         ok: false,
-        text: caught instanceof Error ? caught.message : "Verbindungstest fehlgeschlagen.",
+        text: caught instanceof Error ? caught.message : "Connection test failed.",
       });
     } finally {
       setChecking(false);
@@ -186,19 +186,19 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
           </span>
           {isMockIntelligence ? (
             <span className="rounded bg-amber-500 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
-              ENTWICKLUNGS-MOCKS
+              DEVELOPMENT MOCKS
             </span>
           ) : null}
         </div>
         <div className="flex items-center gap-2">
           <span className="hidden text-[11px] text-slate-500 sm:inline">
-            Sendet eine echte Minimalanfrage – kann Grok-Nutzung verbrauchen.
+            Sends a real minimal request and may consume Grok usage.
           </span>
           <button
             type="button"
             onClick={() => void onCheck()}
             disabled={checkDisabled}
-            title="Sendet eine echte minimale Grok-Anfrage. Kann Grok-Nutzung verbrauchen."
+            title="Sends a real minimal Grok request and may consume usage."
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
           >
             {checking ? (
@@ -207,14 +207,14 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
                 aria-hidden="true"
               />
             ) : null}
-            {checking ? "Teste Verbindung …" : "Verbindung testen"}
+            {checking ? "Testing connection …" : "Test connection"}
           </button>
         </div>
       </div>
 
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3 lg:grid-cols-6">
         <div>
-          <dt className="text-slate-500">Verfügbarkeit</dt>
+          <dt className="text-slate-500">Availability</dt>
           <dd className="font-medium text-slate-900">
             {cls.availability}
             {status?.version ? (
@@ -223,30 +223,30 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
           </dd>
         </div>
         <div>
-          <dt className="text-slate-500">Anmeldung</dt>
+          <dt className="text-slate-500">Authentication</dt>
           <dd className="font-medium text-slate-900">{cls.auth}</dd>
         </div>
         <div>
-          <dt className="text-slate-500">Ausführungsmodus</dt>
+          <dt className="text-slate-500">Execution mode</dt>
           <dd className="font-mono text-slate-900">
             {status ? (status.execution_mode === "deterministic" ? "deterministic" : "grok_cli") : "—"}
           </dd>
         </div>
         <div>
-          <dt className="text-slate-500">Test-Sitzungen aktiv</dt>
+          <dt className="text-slate-500">Active test sessions</dt>
           <dd className="font-mono font-semibold text-slate-900">{testActive.length}</dd>
         </div>
         <div>
-          <dt className="text-slate-500">Reparaturen aktiv</dt>
+          <dt className="text-slate-500">Active repairs</dt>
           <dd className="font-mono font-semibold text-slate-900">{repairActive.length}</dd>
         </div>
         <div>
-          <dt className="text-slate-500">Läufe gesamt</dt>
+          <dt className="text-slate-500">Total runs</dt>
           <dd className="font-mono text-slate-900">
             {status?.activity?.totals?.runs ?? 0}
             <span className="text-slate-500">
               {" "}
-              ({status?.activity?.totals?.succeeded ?? 0} ok / {status?.activity?.totals?.failed ?? 0} Fehler)
+              ({status?.activity?.totals?.succeeded ?? 0} ok / {status?.activity?.totals?.failed ?? 0} errors)
             </span>
           </dd>
         </div>
@@ -255,18 +255,18 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
       {status?.detail ? <p className="mt-2 text-xs text-slate-600">{status.detail}</p> : null}
       {isMockIntelligence ? (
         <p className="mt-1 text-xs text-amber-900">
-          INTELLIGENCE_MODE=mock: Kampagnen verwenden simulierte Daten. Grok Build wird dafür nicht genutzt.
+          INTELLIGENCE_MODE=mock: Campaigns use simulated data. Grok Build is not used.
         </p>
       ) : null}
       {cls.category === "unavailable" || cls.category === "deterministic" ? (
         <p className="mt-1 text-xs text-slate-600">
-          KI-gestützte Schritte (Testplanung, Fehleranalyse, Reparatur) laufen nur deterministisch bzw. eingeschränkt.
+          AI steps (test planning, error analysis, repair) run deterministically or with limited functionality.
         </p>
       ) : null}
 
       {loadError ? (
         <p role="alert" className="mt-2 rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">
-          Grok-Status nicht abrufbar: {loadError}
+          Could not load Grok status: {loadError}
         </p>
       ) : null}
 
@@ -279,21 +279,21 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
               : "border-amber-300 bg-amber-50 text-amber-950"
           }`}
         >
-          Verbindungstest: {checkMessage.text}
+          Connection test: {checkMessage.text}
         </p>
       ) : null}
 
       {status?.state === "usage_limit" || usageLimitedAt ? (
         <p role="alert" className="mt-2 rounded border border-red-300 bg-red-50 px-2 py-1 text-xs text-red-900">
-          Grok-Build-Nutzungslimit erreicht
-          {usageLimitedAt ? ` (seit ${formatTime(usageLimitedAt)})` : ""}. KI-Schritte werden nicht ausgeführt,
-          bis das Kontingent wieder verfügbar ist.
+          Grok Build usage limit reached
+          {usageLimitedAt ? ` (since ${formatTime(usageLimitedAt)})` : ""}. AI steps will not run
+          until usage is available again.
         </p>
       ) : null}
 
       {lastError && lastError.error ? (
         <p className="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-950">
-          Letzter Fehler ({roleLabel(lastError.role)}
+          Last error ({roleLabel(lastError.role)}
           {lastError.error_kind ? `, ${lastError.error_kind}` : ""}
           {lastError.finished_at ? `, ${formatTime(lastError.finished_at)}` : ""}): {lastError.error}
         </p>
@@ -302,7 +302,7 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
       {instructions.length > 0 && cls.category !== "real" ? (
         <div className="mt-2 rounded border border-slate-200 bg-slate-50 px-3 py-2">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
-            So stellst du Grok Build wieder her
+            Restore Grok Build
           </p>
           <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-xs text-slate-800">
             {instructions.map((line) => (
@@ -315,7 +315,7 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
       {active.length > 0 ? (
         <div className="mt-2 border-t border-slate-100 pt-2">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
-            Aktuelle Grok-Aufgaben
+            Active Grok tasks
           </p>
           <ul aria-live="polite" className="divide-y divide-slate-100">
             {active.map((run) => (
@@ -328,7 +328,7 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
       {recent.length > 0 ? (
         <details className="mt-2 border-t border-slate-100 pt-2">
           <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-slate-600">
-            Letzte Ausführungen ({recent.length})
+            Recent runs ({recent.length})
           </summary>
           <ul className="mt-1 divide-y divide-slate-100">
             {recent.map((run) => (
@@ -338,18 +338,18 @@ export function GrokStatusPanel({ campaignRunning, intelligenceMode, onStatus }:
                     run.success ? "bg-emerald-100 text-emerald-900" : "bg-red-100 text-red-900"
                   }`}
                 >
-                  {run.success ? "OK" : "FEHLER"}
+                  {run.success ? "OK" : "ERROR"}
                 </span>
                 <span className="font-medium text-slate-900">{roleLabel(run.role)}</span>
                 {run.label ? <span className="text-slate-600">· {run.label}</span> : null}
                 {run.real_execution === false ? (
                   <span className="rounded bg-slate-100 px-1 font-mono text-[10px] text-slate-600">
-                    nicht real ausgeführt
+                    simulated execution
                   </span>
                 ) : null}
                 {isRepairRun(run) ? (
                   <span className="rounded bg-violet-100 px-1 font-mono text-[10px] text-violet-900">
-                    Reparatur
+                    Repair
                   </span>
                 ) : null}
                 <span className="ml-auto font-mono text-[11px] text-slate-500">

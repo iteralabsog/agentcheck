@@ -8,19 +8,19 @@ function verdictMeta(verdict: VerificationResult["verdict"]) {
   switch (verdict) {
     case "passed":
       return {
-        label: "Patch verifiziert",
+        label: "Patch verified",
         badgeClass: "border-emerald-300 bg-emerald-100 text-emerald-950",
         containerClass: "border-emerald-200 bg-emerald-50/40",
       };
     case "failed":
       return {
-        label: "Patch unwirksam / Regression",
+        label: "Patch ineffective / regression",
         badgeClass: "border-red-300 bg-red-100 text-red-950",
         containerClass: "border-red-200 bg-red-50/40",
       };
     case "inconclusive":
       return {
-        label: "Unklar — fehlende Belege oder Suite",
+        label: "Inconclusive — missing evidence or suite",
         badgeClass: "border-amber-300 bg-amber-100 text-amber-950",
         containerClass: "border-amber-200 bg-amber-50/40",
       };
@@ -31,20 +31,20 @@ function BoolStatus({ value }: { value: boolean | null | undefined }) {
   if (value === true) {
     return (
       <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
-        BESTANDEN
+        PASSED
       </span>
     );
   }
   if (value === false) {
     return (
       <span className="inline-flex rounded border border-red-200 bg-red-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-red-800">
-        FEHLGESCHLAGEN
+        FAILED
       </span>
     );
   }
   return (
     <span className="inline-flex rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
-      UNKLAR
+      INCONCLUSIVE
     </span>
   );
 }
@@ -59,7 +59,7 @@ export function VerificationPanel({ verification }: VerificationPanelProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-            Vorher / Nachher Verifikation
+            Before / after verification
           </span>
           <span
             className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
@@ -87,7 +87,7 @@ export function VerificationPanel({ verification }: VerificationPanelProps) {
           role="alert"
           className="mt-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900"
         >
-          <p className="font-semibold">Erkannte Regressionen ({regressions.length}):</p>
+          <p className="font-semibold">Detected regressions ({regressions.length}):</p>
           <ul className="mt-1 list-disc pl-4 space-y-0.5">
             {regressions.map((reg, idx) => (
               <li key={idx} className="font-mono text-[11px]">
@@ -103,11 +103,11 @@ export function VerificationPanel({ verification }: VerificationPanelProps) {
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
               <tr>
-                <th className="px-3 py-2">Szenario-ID</th>
-                <th className="px-3 py-2">Baseline (Vorher)</th>
-                <th className="px-3 py-2">Candidate (Nachher)</th>
-                <th className="px-3 py-2">Änderung</th>
-                <th className="px-3 py-2">Zusammenfassung</th>
+                <th className="px-3 py-2">Scenario ID</th>
+                <th className="px-3 py-2">Baseline (before)</th>
+                <th className="px-3 py-2">Candidate (after)</th>
+                <th className="px-3 py-2">Change</th>
+                <th className="px-3 py-2">Summary</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -127,13 +127,13 @@ export function VerificationPanel({ verification }: VerificationPanelProps) {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px]">
                       {fixed ? (
-                        <span className="font-semibold text-emerald-700">Behoben</span>
+                        <span className="font-semibold text-emerald-700">Fixed</span>
                       ) : regressed ? (
                         <span className="font-semibold text-red-700">Regression</span>
                       ) : row.matched ? (
-                        <span className="text-slate-500">Unverändert</span>
+                        <span className="text-slate-500">Unchanged</span>
                       ) : (
-                        <span className="text-amber-700">Abweichung</span>
+                        <span className="text-amber-700">Difference</span>
                       )}
                     </td>
                     <td className="px-3 py-2 text-slate-700">{row.summary}</td>
@@ -145,7 +145,7 @@ export function VerificationPanel({ verification }: VerificationPanelProps) {
         </div>
       ) : (
         <p className="mt-3 text-xs text-slate-600">
-          Keine Szenario-Vergleiche vorhanden.
+          No scenario comparisons available.
         </p>
       )}
     </div>

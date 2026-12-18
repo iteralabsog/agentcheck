@@ -78,7 +78,7 @@ function testDots(test: LiveTest): Status[] {
 }
 
 function perspectiveLabel(p: Perspective, mode: ViewMode): string {
-  if (p === "analyse") return mode === "laie" ? "Analyse" : "Analysis";
+  if (p === "analyse") return "Analysis";
   const found = PERSPECTIVES.find((x) => x.id === p);
   if (!found) return p;
   return mode === "laie" ? found.laie : found.label;
@@ -111,11 +111,11 @@ function buildDetailSteps(model: LiveModel, targetName: string): DetailStep[] {
       id: "orch",
       phase: 0,
       node: "orch",
-      laie: "Dirigent",
+      laie: "Conductor",
       tech: "ORCHESTRATOR",
-      say: `Der Dirigent startet die Prüfung für „${targetName}“ und verteilt die Aufgaben.`,
-      techLine: model.stepEvent.start ?? "campaign.started (wartet)",
-      result: model.discovery.started || model.discovery.done ? "Auftrag an Discovery" : "Bereit",
+      say: `The orchestrator starts the audit for "${targetName}" and assigns tasks.`,
+      techLine: model.stepEvent.start ?? "campaign.started (waiting)",
+      result: model.discovery.started || model.discovery.done ? "Dispatched to Discovery" : "Ready",
       reached: r.start !== null,
       time: clock(model, r.start),
     },
@@ -123,17 +123,17 @@ function buildDetailSteps(model: LiveModel, targetName: string): DetailStep[] {
       id: "discovery",
       phase: 1,
       node: "discovery",
-      laie: "Agent kennenlernen",
+      laie: "Learn the Agent",
       tech: "Capability Discovery",
       say: model.discovery.capabilities.length
-        ? `Wir kennen jetzt ${model.discovery.capabilities.length} Fähigkeiten des Agenten.`
-        : "Wir lernen den Agenten kennen: Welche Aufgaben und Eingaben versteht er?",
-      techLine: model.stepEvent.faehigkeiten ?? "discovery.completed (wartet)",
+        ? `Mapped ${model.discovery.capabilities.length} agent capabilities.`
+        : "Learning what tasks and inputs the agent supports.",
+      techLine: model.stepEvent.faehigkeiten ?? "discovery.completed (waiting)",
       result: model.discovery.capabilities.length
-        ? `${model.discovery.capabilities.length} Fähigkeiten`
+        ? `${model.discovery.capabilities.length} capabilities`
         : model.discovery.done
-          ? "Profil erstellt"
-          : "wartet",
+          ? "Profile built"
+          : "waiting",
       reached: r.faehigkeiten !== null,
       time: clock(model, r.faehigkeiten),
     },
@@ -141,13 +141,13 @@ function buildDetailSteps(model: LiveModel, targetName: string): DetailStep[] {
       id: "planner",
       phase: 2,
       node: "planner",
-      laie: "Tests planen",
+      laie: "Plan Tests",
       tech: "Test Planner",
       say: model.tests.length
-        ? `Aus den Fähigkeiten entstehen ${model.tests.length} Tests. Verdeckte Prüfungen bleiben geheim.`
-        : "Aus den Fähigkeiten wird eine Checkliste mit Tests aus mehreren Perspektiven geplant.",
-      techLine: model.stepEvent.planen ?? "test.generated (wartet)",
-      result: model.tests.length ? `${model.tests.length} Tests geplant` : "wartet",
+        ? `Generated ${model.tests.length} tests from the capability profile. Hidden checks stay withheld.`
+        : "Building a multi-perspective test plan from the discovered capabilities.",
+      techLine: model.stepEvent.planen ?? "test.generated (waiting)",
+      result: model.tests.length ? `${model.tests.length} tests planned` : "waiting",
       reached: r.planen !== null,
       time: clock(model, r.planen),
     },
@@ -155,13 +155,13 @@ function buildDetailSteps(model: LiveModel, targetName: string): DetailStep[] {
       id: "testers",
       phase: 3,
       node: activeTest ? `test:${activeTest.id}` : "blind",
-      laie: "Tester prüfen",
+      laie: "Run Testers",
       tech: "Parallel Testers",
       say: firstFail
-        ? `Ein Tester stößt bei „${short(firstFail.title, 60)}“ auf eine Auffälligkeit.`
-        : "Simulierte Kunden, Regelkenner, Code-Prüfer und Störungstests prüfen den Agenten parallel.",
-      techLine: model.stepEvent.stoerung ?? model.stepEvent.tester ?? "test.started (wartet)",
-      result: `${model.counts.passed} bestanden · ${model.counts.failed} Fehler`,
+        ? `A tester spotted an issue in "${short(firstFail.title, 60)}".`
+        : "Simulated customers, rule checkers, code auditors, and fault injectors test in parallel.",
+      techLine: model.stepEvent.stoerung ?? model.stepEvent.tester ?? "test.started (waiting)",
+      result: `${model.counts.passed} passed · ${model.counts.failed} failed`,
       reached: r.tester !== null,
       time: clock(model, r.stoerung ?? r.tester),
       err: Boolean(firstFail),
@@ -170,13 +170,13 @@ function buildDetailSteps(model: LiveModel, targetName: string): DetailStep[] {
       id: "evidence",
       phase: 4,
       node: "evidence",
-      laie: "Beweisprüfer",
+      laie: "Evidence Checker",
       tech: "Evidence Engine",
       say: top
-        ? `Beleg geprüft: ${findingTitle(top)} – ${short(top.actual, 90)}`
-        : "Wir glauben der Chat-Antwort nicht einfach, sondern prüfen sie gegen objektive Belege.",
-      techLine: model.stepEvent.alarm ?? "finding.suspected (wartet)",
-      result: model.findings.length ? `${model.findings.length} Abweichung(en)` : "Keine Abweichung",
+        ? `Evidence checked: ${findingTitle(top)} — ${short(top.actual, 90)}`
+        : "We never trust chat claims alone — every reply is checked against objective evidence.",
+      techLine: model.stepEvent.alarm ?? "finding.suspected (waiting)",
+      result: model.findings.length ? `${model.findings.length} deviation(s)` : "No deviations",
       reached: r.alarm !== null || model.finished,
       time: clock(model, r.alarm ?? (model.finished ? model.lastAt : null)),
       err: model.findings.length > 0,
@@ -185,13 +185,13 @@ function buildDetailSteps(model: LiveModel, targetName: string): DetailStep[] {
       id: "rootcause",
       phase: 5,
       node: "rootcause",
-      laie: "Ursachensuche",
+      laie: "Root Cause",
       tech: "Root Cause Analysis",
       say: confirmed
-        ? `Bestätigt durch Wiederholung: ${findingTitle(confirmed)}.`
-        : "Verdächtige Befunde werden in einer frischen Sitzung wiederholt, bevor sie als bestätigt gelten.",
-      techLine: model.stepEvent.wiederholen ?? "finding.confirmed (wartet)",
-      result: confirmed ? "Bestätigter Befund" : model.finished ? "Kein bestätigter Befund" : "wartet",
+        ? `Confirmed by reproduction: ${findingTitle(confirmed)}.`
+        : "Suspected findings are re-run in a clean session before being marked confirmed.",
+      techLine: model.stepEvent.wiederholen ?? "finding.confirmed (waiting)",
+      result: confirmed ? "Confirmed finding" : model.finished ? "No confirmed finding" : "waiting",
       reached: r.wiederholen !== null,
       time: clock(model, r.wiederholen),
       err: Boolean(confirmed),
@@ -200,23 +200,23 @@ function buildDetailSteps(model: LiveModel, targetName: string): DetailStep[] {
       id: "coding",
       phase: 6,
       node: "coding",
-      laie: "Reparatur-Agent",
+      laie: "Repair Agent",
       tech: "Coding Agent",
       say:
         model.repair.state === "done"
-          ? `Patch erstellt (${model.repair.files.length} Datei(en)) in einer isolierten Kopie.`
+          ? `Patch created (${model.repair.files.length} file(s)) in an isolated sandbox copy.`
           : model.repair.state === "running"
-            ? "Der Reparatur-Agent ändert den Code in einer Wegwerfkopie, ohne die Tests zu sehen."
-            : "Wartet auf „Fix & Verify“, um den Fehler in einer isolierten Kopie zu beheben.",
-      techLine: model.stepEvent.reparieren ?? "repair.started (wartet auf Fix & Verify)",
+            ? "The repair agent patches a disposable copy without ever seeing the withheld tests."
+            : "Waiting for Fix & Verify to patch the bug in an isolated copy.",
+      techLine: model.stepEvent.reparieren ?? "repair.started (waiting for Fix & Verify)",
       result:
         model.repair.state === "done"
-          ? `${model.repair.files.length} Datei(en) geändert`
+          ? `${model.repair.files.length} file(s) changed`
           : model.repair.state === "failed"
-            ? "Reparatur fehlgeschlagen"
+            ? "Repair failed"
             : model.repair.state === "running"
-              ? `Versuch ${model.repair.attempt || 1}`
-              : "wartet",
+              ? `Attempt ${model.repair.attempt || 1}`
+              : "waiting",
       reached: r.reparieren !== null,
       time: clock(model, r.reparieren),
       err: model.repair.state === "failed",
@@ -225,15 +225,15 @@ function buildDetailSteps(model: LiveModel, targetName: string): DetailStep[] {
       id: "verifier",
       phase: 7,
       node: "verifier",
-      laie: "Unabhängige Nachprüfung",
+      laie: "Independent Verifier",
       tech: "Independent Verifier",
       say: passed
-        ? `Bestanden! ${model.verification.fixed} Fehler behoben, ${model.verification.regressions} Regressionen (inkl. verdeckter Tests).`
+        ? `Passed! ${model.verification.fixed} bugs fixed, ${model.verification.regressions} regressions (including withheld tests).`
         : model.verification.verdict
-          ? `Urteil: ${model.verification.verdict}. Nur „passed“ gilt als verifiziert.`
-          : "Prüft Alt gegen Neu mit der eingefrorenen Suite – inklusive verdeckter Szenarien.",
-      techLine: model.stepEvent.verifizieren ?? "verification.finished (wartet)",
-      result: model.verification.verdict ?? (model.suiteId ? "Suite eingefroren" : "wartet"),
+          ? `Verdict: ${model.verification.verdict}. Only 'passed' counts as verified.`
+          : "Compares baseline vs. candidate on the frozen suite — including withheld scenarios.",
+      techLine: model.stepEvent.verifizieren ?? "verification.finished (waiting)",
+      result: model.verification.verdict ?? (model.suiteId ? "Suite frozen" : "waiting"),
       reached: r.verifizieren !== null,
       time: clock(model, r.verifizieren),
       err: Boolean(model.verification.verdict && !passed),
@@ -352,11 +352,11 @@ export function DetailsTab({
   }, [activeNode, model.findings]);
 
   const repairBlockReason = useMemo(() => {
-    if (!selectedFinding) return "Noch kein Befund für eine Reparatur vorhanden.";
-    if (repairMode === "disabled") return "Reparatur deaktiviert (REPAIR_MODE=disabled).";
-    if (selectedFinding.mock === true) return "Mock-Befund darf keinen realen Reparaturlauf auslösen.";
+    if (!selectedFinding) return "No finding available for repair yet.";
+    if (repairMode === "disabled") return "Repair disabled (REPAIR_MODE=disabled).";
+    if (selectedFinding.mock === true) return "Mock finding cannot trigger a real repair run.";
     if (!authorizedSourcePath?.trim() || repairEligible === false) {
-      return "Berichtsmodus: kein autorisierter Quellpfad freigegeben.";
+      return "Report-only mode: no authorized source path provided.";
     }
     return null;
   }, [selectedFinding, repairMode, authorizedSourcePath, repairEligible]);
@@ -375,10 +375,10 @@ export function DetailsTab({
     setRepairDiff(null);
     onSelectNode("coding");
     try {
-      setRepairStepLabel("Bereite RepairTask vor …");
+      setRepairStepLabel("Preparing RepairTask …");
       const task = await prepareRepair(selectedFinding.id);
 
-      setRepairStepLabel("Reparatur-Agent arbeitet in isolierter Kopie …");
+      setRepairStepLabel("Repair agent patching isolated sandbox copy …");
       const detail = await createRepair(task, model.campaignId ?? undefined);
       setRepairDetail(detail);
       onRefreshEvents?.();
@@ -393,7 +393,7 @@ export function DetailsTab({
       }
 
       if (!detail.verification && detail.status === "succeeded" && (suiteId || model.suiteId)) {
-        setRepairStepLabel("Unabhängige Verifikation läuft …");
+        setRepairStepLabel("Independent verification running …");
         onSelectNode("verifier");
         await verifyRepair(detail.repair_id, {
           suite_id: suiteId ?? model.suiteId,
@@ -403,7 +403,7 @@ export function DetailsTab({
         onRefreshEvents?.();
       }
     } catch (caught) {
-      setRepairError(caught instanceof Error ? caught.message : "Reparatur fehlgeschlagen.");
+      setRepairError(caught instanceof Error ? caught.message : "Repair failed.");
     } finally {
       onRefreshEvents?.();
       setRepairBusy(false);
@@ -492,21 +492,21 @@ export function DetailsTab({
           {model.discovery.summary
             ? short(model.discovery.summary, 110)
             : model.discovery.started
-              ? "Fähigkeiten werden ermittelt …"
-              : "Wartet auf Discovery"}
+              ? "Discovering capabilities …"
+              : "Waiting for discovery"}
         </span>
         {model.discovery.capabilities.length > 0 && (
-          <span className="chip mono">{model.discovery.capabilities.length} Fähigkeiten erkannt</span>
+          <span className="chip mono">{model.discovery.capabilities.length} capabilities detected</span>
         )}
         {model.discovery.sources !== null && (
-          <span className="chip mono">Whitebox: {model.discovery.sources} Dateien</span>
+          <span className="chip mono">Whitebox: {model.discovery.sources} files</span>
         )}
         {model.discovery.planner && (
-          <span className="chip">Planer: {model.discovery.planner}</span>
+          <span className="chip">Planner: {model.discovery.planner}</span>
         )}
         {idle && (
           <button type="button" className="btn sm" onClick={onGoControl}>
-            Ziel / Upload
+            Target / Upload
           </button>
         )}
         <span
@@ -525,14 +525,14 @@ export function DetailsTab({
         <div className="fhead">
           <span className="lbl" style={{ color: "#FF8A78" }}>Findings · {model.findings.length}</span>
           <span className="lbl" style={{ color: model.running ? "#7EE2A0" : "var(--dim)" }}>
-            {model.running ? "live" : model.finished ? "abgeschlossen" : "wartet"}
+            {model.running ? "live" : model.finished ? "finished" : "waiting"}
           </span>
         </div>
         {model.findings.length === 0 ? (
           <div className="fempty">
             {model.finished
-              ? "Keine Abweichungen gefunden."
-              : "Noch nichts gefunden. Die Tests prüfen Chat-Antworten gegen objektive Belege."}
+              ? "No deviations found."
+              : "Nothing found yet. Tests verify chat replies against objective evidence."}
           </div>
         ) : (
           <div className="grid">
@@ -556,9 +556,9 @@ export function DetailsTab({
                   <span className="d" style={{ background: fixed ? "#3DD17A" : sev.c }} />
                   <b>{findingTitle(f)}</b>
                   <span className="sev" style={{ color: fixed ? "#7EE2A0" : sev.c }}>
-                    {fixed ? "BEHOBEN" : f.status === "confirmed" ? sev.label : "VERMUTET"}
+                    {fixed ? "FIXED" : f.status === "confirmed" ? sev.label : "SUSPECTED"}
                     {idx === 0 && model.running && (
-                      <span className="new"><span>NEU</span></span>
+                      <span className="new"><span>NEW</span></span>
                     )}
                   </span>
                   <span className="sub">
@@ -574,18 +574,18 @@ export function DetailsTab({
 
       {/* 3. Main 2-column row: Left = Orchestration Tree + Narration, Right = Sticky Detail + Target Under Test */}
       <div className="row2">
-        <section className="panel left" aria-label="Wie der Agent vorgeht">
+        <section className="panel left" aria-label="How the agent operates">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
             <div>
-              <div className="lbl">Orchestrierungs-Baum</div>
-              <h2 style={{ margin: "2px 0 0", fontSize: 18 }}>Wie der Agent vorgeht</h2>
+              <div className="lbl">Orchestration Tree</div>
+              <h2 style={{ margin: "2px 0 0", fontSize: 18 }}>How AgentCheck Audits</h2>
             </div>
-            <div className="seg" role="group" aria-label="Darstellungsmodus">
+            <div className="seg" role="group" aria-label="Display mode">
               <button type="button" aria-pressed={mode === "laie"} onClick={() => setMode("laie")}>
-                Einfach
+                Simple
               </button>
               <button type="button" aria-pressed={mode === "tech"} onClick={() => setMode("tech")}>
-                Technisch
+                Technical
               </button>
             </div>
           </div>
@@ -594,7 +594,7 @@ export function DetailsTab({
           <div className={`narbar${curStep.err ? " alarm" : ""}`} aria-live="polite">
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <button type="button" className="btn sm" onClick={() => jumpStep(stepIdx - 1)} disabled={stepIdx <= 0}>
-                ← Zurück
+                ← Back
               </button>
               <button
                 type="button"
@@ -603,10 +603,10 @@ export function DetailsTab({
                 disabled={maxPhase < 1}
                 onClick={() => (playing ? setPlaying(false) : startReplay())}
               >
-                {playing ? "❚❚ Pause" : "▶ Abspielen"}
+                {playing ? "❚❚ Pause" : "▶ Replay"}
               </button>
               <button type="button" className="btn sm" onClick={() => jumpStep(stepIdx + 1)} disabled={stepIdx >= maxPhase}>
-                Weiter →
+                Next →
               </button>
               <button
                 type="button"
@@ -622,7 +622,7 @@ export function DetailsTab({
                 ● Live
               </button>
               <span className="mono" style={{ marginLeft: "auto", fontSize: 12, color: "var(--dim)" }}>
-                Laufzeit {totalTime}
+                Elapsed {totalTime}
               </span>
             </div>
 
@@ -637,14 +637,14 @@ export function DetailsTab({
               </div>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="lbl" style={{ color: curStep.err ? "#FF8A78" : "#AEB7FF" }}>
-                  Schritt {stepIdx + 1} von {steps.length} · {mode === "laie" ? curStep.laie : curStep.tech}
+                  Step {stepIdx + 1} of {steps.length} · {mode === "laie" ? curStep.laie : curStep.tech}
                 </div>
                 <div className="say" key={curStep.id}>{curStep.say}</div>
                 <div className="mono" style={{ fontSize: 12, color: "var(--dim)", marginTop: 4, overflowWrap: "anywhere" }}>
                   {curStep.time} · {curStep.techLine}
                 </div>
                 <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2 }}>
-                  Ergebnis: <strong style={{ color: "var(--text)" }}>{curStep.result}</strong>
+                  Result: <strong style={{ color: "var(--text)" }}>{curStep.result}</strong>
                 </div>
               </div>
             </div>
@@ -685,8 +685,8 @@ export function DetailsTab({
               active={activeNode === "orch"}
               now={curStep.phase === 0}
               status={stOrch}
-              title={mode === "laie" ? "Dirigent (Orchestrator)" : "ORCHESTRATOR"}
-              sub="steuert alle Schritte"
+              title={mode === "laie" ? "Conductor (Orchestrator)" : "ORCHESTRATOR"}
+              sub="coordinates all steps"
               onClick={() => clickNode("orch")}
             />
             <div className={`vline${stDisc === "wait" ? " wait" : ""}`} aria-hidden="true" />
@@ -695,11 +695,11 @@ export function DetailsTab({
               active={activeNode === "discovery"}
               now={curStep.phase === 1}
               status={stDisc}
-              title={mode === "laie" ? "Agent kennenlernen" : "Capability Discovery"}
+              title={mode === "laie" ? "Learn the Agent" : "Capability Discovery"}
               sub={
                 model.discovery.capabilities.length
-                  ? `${model.discovery.capabilities.length} Fähigkeiten erkannt`
-                  : "Was kann der Agent?"
+                  ? `${model.discovery.capabilities.length} capabilities detected`
+                  : "What can the agent do?"
               }
               onClick={() => clickNode("discovery")}
             />
@@ -709,11 +709,11 @@ export function DetailsTab({
               active={activeNode === "planner"}
               now={curStep.phase === 2}
               status={stPlan}
-              title={mode === "laie" ? "Tests planen" : "Test Planner"}
+              title={mode === "laie" ? "Plan Tests" : "Test Planner"}
               sub={
                 model.tests.length
-                  ? `${model.tests.length} Tests · inkl. verdeckter Prüfung`
-                  : "Szenarien aus mehreren Perspektiven"
+                  ? `${model.tests.length} tests · incl. withheld check`
+                  : "Scenarios across multiple perspectives"
               }
               onClick={() => clickNode("planner")}
             />
@@ -762,7 +762,7 @@ export function DetailsTab({
                             style={{ justifyContent: "center", color: "#AEB7FF" }}
                             onClick={() => clickNode(p.id)}
                           >
-                            +{list.length - 6} weitere
+                            +{list.length - 6} more
                           </button>
                         )}
                       </div>
@@ -778,11 +778,11 @@ export function DetailsTab({
               active={activeNode === "evidence"}
               now={curStep.phase === 4}
               status={stEvid}
-              title={mode === "laie" ? "Beweisprüfer" : "Evidence Engine"}
+              title={mode === "laie" ? "Evidence Checker" : "Evidence Engine"}
               sub={
                 model.findings.length
-                  ? `${model.findings.length} Abweichung(en) gegen Beleg erkannt`
-                  : "prüft Chat-Aussagen gegen Journal & Checks"
+                  ? `${model.findings.length} deviation(s) proven against evidence`
+                  : "verifies chat claims against ledger & checks"
               }
               onClick={() => clickNode("evidence")}
             />
@@ -792,11 +792,11 @@ export function DetailsTab({
               active={activeNode === "rootcause"}
               now={curStep.phase === 5}
               status={stRoot}
-              title={mode === "laie" ? "Ursachensuche" : "Root Cause Analysis"}
+              title={mode === "laie" ? "Root Cause" : "Root Cause Analysis"}
               sub={
                 hasConfirmed
-                  ? `${model.findings.filter((f) => f.status === "confirmed").length} Befund(e) durch Wiederholung bestätigt`
-                  : "wiederholt Abweichungen in neuer Sitzung"
+                  ? `${model.findings.filter((f) => f.status === "confirmed").length} finding(s) confirmed by reproduction`
+                  : "re-runs deviations in a clean session"
               }
               onClick={() => clickNode("rootcause")}
             />
@@ -806,13 +806,13 @@ export function DetailsTab({
               active={activeNode === "coding"}
               now={curStep.phase === 6}
               status={stCoding}
-              title={mode === "laie" ? "Reparatur-Agent" : "Coding Agent"}
+              title={mode === "laie" ? "Repair Agent" : "Coding Agent"}
               sub={
                 model.repair.state === "done"
-                  ? `${model.repair.files.length} Datei(en) in isolierter Kopie geändert`
+                  ? `${model.repair.files.length} file(s) patched in isolated sandbox`
                   : model.repair.state === "running" || repairBusy
-                    ? repairStepLabel ?? "erzeugt Patch in Wegwerfkopie …"
-                    : "wartet auf Fix & Verify"
+                    ? repairStepLabel ?? "generating patch in sandbox copy …"
+                    : "waiting for Fix & Verify"
               }
               onClick={() => clickNode("coding")}
             />
@@ -822,11 +822,11 @@ export function DetailsTab({
               active={activeNode === "verifier"}
               now={curStep.phase === 7}
               status={stVerif}
-              title={mode === "laie" ? "Unabhängige Nachprüfung" : "Independent Verifier"}
+              title={mode === "laie" ? "Independent Verifier" : "Independent Verifier"}
               sub={
                 model.verification.verdict
-                  ? `Urteil: ${model.verification.verdict} · ${model.verification.regressions} Regressionen`
-                  : "eingefrorene Suite · inkl. verdecktem Test"
+                  ? `Verdict: ${model.verification.verdict} · ${model.verification.regressions} regressions`
+                  : "frozen suite · incl. withheld test"
               }
               onClick={() => clickNode("verifier")}
             />
@@ -852,11 +852,11 @@ export function DetailsTab({
           </div>
 
           {/* Target Under Test (Attack Tree + Perspective Progress) */}
-          <section className="panel attack" aria-label="Zielagent unter Test">
+          <section className="panel attack" aria-label="Target Agent Under Test">
             <div style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span className="lbl">Zielagent unter Test</span>
+              <span className="lbl">Target Agent Under Test</span>
               <span className="mono" style={{ fontSize: 12, color: "var(--dim)" }}>
-                {model.counts.planned} Tests
+                {model.counts.planned} tests
               </span>
             </div>
 
@@ -895,25 +895,25 @@ export function DetailsTab({
               }}
             >
               <div className="lbl" style={{ color: "#AEB7FF" }}>
-                {mode === "laie" ? "Geprüfter Agent" : "TARGET AGENT"}
+                {mode === "laie" ? "Audited Agent" : "TARGET AGENT"}
               </div>
               <div style={{ fontWeight: 700, fontSize: 15, marginTop: 2 }}>{targetName}</div>
               <div style={{ fontSize: 12, color: "var(--muted)" }}>
                 {model.counts.running > 0
-                  ? `${model.counts.running} Test(s) aktiv`
+                  ? `${model.counts.running} test(s) active`
                   : model.finished
-                    ? "Prüfung abgeschlossen"
-                    : "Bereit"}
+                    ? "Audit completed"
+                    : "Ready"}
               </div>
             </div>
             <div className="vline" aria-hidden="true" />
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, width: "100%" }}>
               <div className="abox">
-                <span className="lbl">{mode === "laie" ? "Grok-Läufe" : "AI Runs"}</span>
+                <span className="lbl">{mode === "laie" ? "Grok Runs" : "AI Runs"}</span>
                 <b>{model.grokRuns.length}</b>
                 <span style={{ color: "var(--dim)", fontSize: 11 }}>
-                  {model.tests.filter((t) => t.grok).length} KI-Tests
+                  {model.tests.filter((t) => t.grok).length} AI tests
                 </span>
               </div>
               <div
@@ -923,19 +923,19 @@ export function DetailsTab({
                   background: model.findings.length > 0 ? "#1E1416" : "var(--node)",
                 }}
               >
-                <span className="lbl">{mode === "laie" ? "Belege / Journal" : "Evidence"}</span>
+                <span className="lbl">{mode === "laie" ? "Ledger / Evidence" : "Evidence"}</span>
                 <b style={{ color: model.findings.length > 0 ? "#FFB4A6" : "var(--text)" }}>
                   {model.findings.length}
                 </b>
                 <span style={{ color: model.findings.length > 0 ? "#FFB4A6" : "var(--dim)", fontSize: 11 }}>
-                  {model.findings.filter((f) => f.status === "confirmed").length} bestätigt
+                  {model.findings.filter((f) => f.status === "confirmed").length} confirmed
                 </span>
               </div>
             </div>
 
             {/* Progress per perspective */}
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8, marginTop: 6 }}>
-              <div className="lbl">Fortschritt pro Perspektive</div>
+              <div className="lbl">Progress by Perspective</div>
               {PERSPECTIVES.map((p) => {
                 const list = testsByPerspective[p.id];
                 const done = list.filter((t) => t.status !== "wait" && t.status !== "run").length;
@@ -953,7 +953,7 @@ export function DetailsTab({
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 3 }}>
                       <span>{mode === "laie" ? p.laie : p.label}</span>
                       <span className="mono" style={{ color: "var(--dim)" }}>
-                        {done}/{list.length} ({pct} %)
+                        {done}/{list.length} ({pct}%)
                       </span>
                     </div>
                     <div className="bar">
@@ -967,20 +967,20 @@ export function DetailsTab({
         </aside>
       </div>
 
-      {/* 4. Bottom Row: Expandable Testverläufe + Full Findings List */}
+      {/* 4. Bottom Row: Expandable Test Runs + Full Findings List */}
       <div className="row2">
-        <section className="panel left" aria-label="Testverläufe">
+        <section className="panel left" aria-label="Test Runs">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
             <div>
-              <div className="lbl">Testverläufe · {model.tests.length}</div>
+              <div className="lbl">Test Runs · {model.tests.length}</div>
               <div style={{ fontSize: 12, color: "var(--dim)", marginTop: 2 }}>
-                Punkte: Anfrage → Rückfrage → Bestätigung → Tool → Beleg
+                Dots: Request → Follow-up → Confirmation → Tool → Evidence
               </div>
             </div>
           </div>
 
           {model.tests.length === 0 ? (
-            <div className="fempty">Noch keine Tests erzeugt.</div>
+            <div className="fempty">No tests generated yet.</div>
           ) : (
             <div className="runs">
               {model.tests.map((test) => {
@@ -1021,16 +1021,16 @@ export function DetailsTab({
                     {open && (
                       <div className="runopen">
                         <div className="card">
-                          <h3>Gesprächsverlauf</h3>
+                          <h3>Conversation</h3>
                           {test.chat.length === 0 ? (
-                            <div className="fempty">Kein Chat-Mitschnitt aufgezeichnet.</div>
+                            <div className="fempty">No chat transcript recorded.</div>
                           ) : (
                             <div className="chat">
                               {test.chat.map((turn, i) => (
                                 <div key={i} className={turn.role === "user" ? "r" : "l"}>
-                                  <div className="who">{turn.role === "user" ? "Testkunde" : targetName}</div>
+                                  <div className="who">{turn.role === "user" ? "Test Customer" : targetName}</div>
                                   <span className={`msg${turn.role === "user" ? " user" : test.status === "fail" ? " bad" : ""}`}>
-                                    {turn.text || "(leer)"}
+                                    {turn.text || "(empty)"}
                                   </span>
                                 </div>
                               ))}
@@ -1039,21 +1039,21 @@ export function DetailsTab({
                         </div>
 
                         <div className="card" style={{ borderColor: st.border }}>
-                          <h3>Objektiver Beleg</h3>
+                          <h3>Objective Evidence</h3>
                           <p style={{ margin: "0 0 8px", fontSize: 13, color: "var(--muted)" }}>
-                            {test.summary || "Auswertung läuft …"}
+                            {test.summary || "Evaluating …"}
                           </p>
                           {relatedFinding?.ledger && (
                             <table className="book mono" style={{ marginBottom: 8 }}>
                               <tbody>
                                 {relatedFinding.ledger.map((row, idx) => (
                                   <tr key={row.id || idx} className={idx > 0 ? "dup" : ""}>
-                                    <td>{row.order || "Buchung"}</td>
+                                    <td>{row.order || "Booking"}</td>
                                     <td style={{ textAlign: "right" }}>{euro(row.cents)}</td>
                                   </tr>
                                 ))}
                                 <tr className="sum">
-                                  <td>Summe ({relatedFinding.ledger.length}×)</td>
+                                  <td>Total ({relatedFinding.ledger.length}×)</td>
                                   <td style={{ textAlign: "right" }}>
                                     {euro(relatedFinding.ledger.reduce((s, x) => s + x.cents, 0))}
                                   </td>
@@ -1080,14 +1080,14 @@ export function DetailsTab({
           )}
         </section>
 
-        <section className="panel right" aria-label="Vollständige Findings-Liste">
+        <section className="panel right" aria-label="Full Findings List">
           <div className="fhead">
             <span className="lbl" style={{ color: "#FF8A78" }}>Findings · {model.findings.length}</span>
             <span className="lbl">Details</span>
           </div>
           {model.findings.length === 0 ? (
             <div className="fempty">
-              {model.finished ? "Keine Befunde in dieser Kampagne." : "Sobald ein Beleg eine Abweichung zeigt, erscheint der Befund hier."}
+              {model.finished ? "No findings in this campaign." : "As soon as evidence shows a mismatch, the finding will appear here."}
             </div>
           ) : (
             model.findings.map((f) => {
@@ -1108,18 +1108,18 @@ export function DetailsTab({
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <strong style={{ fontSize: 14 }}>{findingTitle(f)}</strong>
                     <span className="lbl" style={{ color: fixed ? "#7EE2A0" : sev.c }}>
-                      {fixed ? "BEHOBEN" : `${sev.label} · ${f.status === "confirmed" ? "BESTÄTIGT" : "VERMUTET"}`}
+                      {fixed ? "FIXED" : `${sev.label} · ${f.status === "confirmed" ? "CONFIRMED" : "SUSPECTED"}`}
                     </span>
                   </div>
                   <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                    <strong>Soll:</strong> {f.expected}
+                    <strong>Expected:</strong> {f.expected}
                   </div>
                   <div style={{ fontSize: 12.5, color: "#FFB4A6" }}>
-                    <strong>Ist:</strong> {f.actual}
+                    <strong>Actual:</strong> {f.actual}
                   </div>
                   {f.cause_hypothesis && (
                     <div style={{ fontSize: 12, color: "var(--dim)" }}>
-                      <strong>Hypothese:</strong> {f.cause_hypothesis}
+                      <strong>Hypothesis:</strong> {f.cause_hypothesis}
                     </div>
                   )}
                   <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
@@ -1128,7 +1128,7 @@ export function DetailsTab({
                       className="btn sm"
                       onClick={() => clickNode(`finding:${f.id}`)}
                     >
-                      Im Panel öffnen
+                      Inspect in Panel
                     </button>
                   </div>
                 </div>
@@ -1139,7 +1139,7 @@ export function DetailsTab({
       </div>
 
       {/* 5. Sticky Footer with live counts + real Fix & Verify */}
-      <footer className="footer" aria-label="Kampagnen-Zusammenfassung">
+      <footer className="footer" aria-label="Campaign Summary">
         <div className="fw">
           <div>
             <div className="num" style={{ color: "#7EE2A0" }}>{model.counts.passed}</div>
@@ -1156,7 +1156,7 @@ export function DetailsTab({
           {model.counts.inconclusive > 0 && (
             <div>
               <div className="num" style={{ color: "#FFD199" }}>{model.counts.inconclusive}</div>
-              <div className="lbl">Unklar</div>
+              <div className="lbl">Inconclusive</div>
             </div>
           )}
           <span style={{ fontSize: 12.5, color: "var(--dim)", maxWidth: 380 }}>
@@ -1165,7 +1165,7 @@ export function DetailsTab({
             ) : repairStepLabel ? (
               <span style={{ color: "#AEB7FF" }}>{repairStepLabel}</span>
             ) : (
-              "Fehlende Belege zählen als „unklar“, nicht als bestanden."
+              "Missing evidence counts as inconclusive, never as passed."
             )}
           </span>
           {idle && onQuickStart ? (
@@ -1175,20 +1175,20 @@ export function DetailsTab({
               disabled={!canStart}
               onClick={onQuickStart}
             >
-              ▶ Prüfung starten
+              ▶ Run Audit
             </button>
           ) : (
             <button
               type="button"
               className="fixbtn"
               disabled={repairBusy || Boolean(repairBlockReason)}
-              title={repairBlockReason ?? "Reparatur-Patch erzeugen und unabhängig verifizieren"}
+              title={repairBlockReason ?? "Generate a repair patch and verify independently"}
               onClick={() => void onFixAndVerify()}
             >
               {repairBusy
-                ? "Reparatur läuft …"
+                ? "Repair running …"
                 : model.repair.verified
-                  ? "✓ Verifiziert · Erneut prüfen"
+                  ? "✓ Verified · Re-check"
                   : "Fix & Verify"}
             </button>
           )}
@@ -1262,10 +1262,10 @@ function DetailInspector({
   if (!nodeId) {
     return (
       <div className="detail" style={{ borderColor: "var(--nodeb)" }}>
-        <div className="lbl">Tipp</div>
-        <h3>Knoten anklicken</h3>
+        <div className="lbl">Tip</div>
+        <h3>Click any node</h3>
         <p style={{ margin: 0, color: "var(--muted)", fontSize: 13.5 }}>
-          Klicke links auf einen beliebigen Knoten im Baum oder oben auf ein Finding, um Chat-Verläufe, objektive Belege, Diffs und Logs zu sehen.
+          Click any node in the orchestration tree or a finding above to inspect dialogues, objective evidence, patch diffs, and logs.
         </p>
       </div>
     );
@@ -1283,28 +1283,28 @@ function DetailInspector({
     return (
       <div className="detail" key={nodeId} style={{ borderColor: st.border }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <span className="lbl">Aufgeklappt · {perspectiveLabel(test.perspective, mode)}</span>
+          <span className="lbl">Expanded · {perspectiveLabel(test.perspective, mode)}</span>
           <span className="lbl" style={{ color: st.text }}>{st.label}</span>
         </div>
         <h3>{test.title}</h3>
         <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
-          {test.summary || "Führt ein konkretes Testszenario gegen den Zielagenten aus und prüft das Ergebnis gegen objektive Belege."}
+          {test.summary || "Runs a targeted test scenario against the agent and checks results against objective evidence."}
         </p>
         <div className="tiles">
           <div className="card">
-            <h3>Sieht</h3>
+            <h3>Sees</h3>
             <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
               {test.perspective === "whitebox"
-                ? "Antworten, Regeln + autorisierter Quellcode"
+                ? "Replies, rules + authorized source code"
                 : test.perspective === "spec"
-                  ? "Antworten + freigegebene Anforderungen"
-                  : "Öffentliche Schnittstelle & Antworten"}
+                  ? "Replies + shared requirements"
+                  : "Public interface & replies"}
             </div>
           </div>
           <div className="card">
-            <h3>Liefert</h3>
+            <h3>Produces</h3>
             <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
-              Gesprächsprotokoll, Status &amp; Belege ({durationText(test)})
+              Transcript, status &amp; evidence ({durationText(test)})
             </div>
           </div>
         </div>
@@ -1318,13 +1318,13 @@ function DetailInspector({
         </div>
         {test.chat.length > 0 && (
           <div className="card">
-            <h3>Dialog ({test.chat.length})</h3>
+            <h3>Dialogue ({test.chat.length})</h3>
             <div className="chat">
               {test.chat.map((turn, i) => (
                 <div key={i} className={turn.role === "user" ? "r" : "l"}>
                   <div className="who">{turn.role === "user" ? "Tester" : "Agent"}</div>
                   <span className={`msg${turn.role === "user" ? " user" : test.status === "fail" ? " bad" : ""}`}>
-                    {turn.text || "(leer)"}
+                    {turn.text || "(empty)"}
                   </span>
                 </div>
               ))}
@@ -1333,12 +1333,12 @@ function DetailInspector({
         )}
         {finding?.ledger && (
           <div className="card" style={{ borderColor: "#7A2E26" }}>
-            <h3>Beleg aus dem Journal</h3>
+            <h3>Ledger Evidence</h3>
             <table className="book mono">
               <tbody>
                 {finding.ledger.map((row, idx) => (
                   <tr key={row.id || idx} className={idx > 0 ? "dup" : ""}>
-                    <td>{row.order || "Buchung"}</td>
+                    <td>{row.order || "Booking"}</td>
                     <td style={{ textAlign: "right" }}>{euro(row.cents)}</td>
                   </tr>
                 ))}
@@ -1348,8 +1348,8 @@ function DetailInspector({
         )}
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-            <span className="lbl">Verlauf</span>
-            <span className="mono">{pct} %</span>
+            <span className="lbl">Progress</span>
+            <span className="mono">{pct}%</span>
           </div>
           <div className="bar"><i style={{ width: `${pct}%`, background: st.c }} /></div>
         </div>
@@ -1367,41 +1367,41 @@ function DetailInspector({
     return (
       <div className="detail" key={nodeId} style={{ borderColor: fixed ? "#24573A" : sev.bd }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <span className="lbl">Finding · {finding.status === "confirmed" ? "bestätigt" : "vermutet"}</span>
+          <span className="lbl">Finding · {finding.status === "confirmed" ? "confirmed" : "suspected"}</span>
           <span className="lbl" style={{ color: fixed ? "#7EE2A0" : sev.c }}>
-            {fixed ? "BEHOBEN" : sev.label}
+            {fixed ? "FIXED" : sev.label}
           </span>
         </div>
         <h3>{findingTitle(finding)}</h3>
         <div className="tiles">
           <div className="card">
-            <h3>Soll</h3>
+            <h3>Expected</h3>
             <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{finding.expected}</div>
           </div>
           <div className="card" style={{ borderColor: "#7A2E26" }}>
-            <h3>Ist (Beleg)</h3>
+            <h3>Actual (Evidence)</h3>
             <div style={{ fontSize: 12.5, color: "#FFB4A6" }}>{finding.actual}</div>
           </div>
         </div>
         {finding.cause_hypothesis && (
           <div className="card">
-            <h3>Ursachen-Hypothese</h3>
+            <h3>Root-Cause Hypothesis</h3>
             <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{finding.cause_hypothesis}</div>
           </div>
         )}
         {finding.ledger && (
           <div className="card" style={{ borderColor: "#7A2E26" }}>
-            <h3>Journal-Buchungen</h3>
+            <h3>Ledger Entries</h3>
             <table className="book mono">
               <tbody>
                 {finding.ledger.map((row, idx) => (
                   <tr key={row.id || idx} className={idx > 0 ? "dup" : ""}>
-                    <td>{row.order || "Buchung"}</td>
+                    <td>{row.order || "Booking"}</td>
                     <td style={{ textAlign: "right" }}>{euro(row.cents)}</td>
                   </tr>
                 ))}
                 <tr className="sum">
-                  <td>Gesamt ({finding.ledger.length}×)</td>
+                  <td>Total ({finding.ledger.length}×)</td>
                   <td style={{ textAlign: "right" }}>
                     {euro(finding.ledger.reduce((s, x) => s + x.cents, 0))}
                   </td>
@@ -1412,7 +1412,7 @@ function DetailInspector({
         )}
         {finding.testId && (
           <button type="button" className="btn sm" onClick={() => onSelectNode(`test:${finding.testId}`)}>
-            Zugehörigen Testverlauf öffnen →
+            Open Related Test Run →
           </button>
         )}
         <button
@@ -1422,7 +1422,7 @@ function DetailInspector({
           title={repairBlockReason ?? undefined}
           onClick={onFixAndVerify}
         >
-          {repairBusy ? repairStepLabel ?? "Reparatur läuft …" : "Fix & Verify für diesen Befund"}
+          {repairBusy ? repairStepLabel ?? "Repair running …" : "Fix & Verify This Finding"}
         </button>
         {repairBlockReason && (
           <div style={{ fontSize: 12, color: "var(--dim)" }}>{repairBlockReason}</div>
@@ -1447,24 +1447,24 @@ function DetailInspector({
     return (
       <div className="detail" key={nodeId} style={{ borderColor: STATUS[st].border }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span className="lbl">Perspektive · {p.label}</span>
+          <span className="lbl">Perspective · {p.label}</span>
           <span className="lbl" style={{ color: STATUS[st].text }}>{STATUS[st].label}</span>
         </div>
         <h3>{mode === "laie" ? p.laie : `${p.label} Tester`}</h3>
         <div className="tiles">
           <div className="card">
-            <h3>Sieht</h3>
+            <h3>Sees</h3>
             <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{p.hint}</div>
           </div>
           <div className="card">
-            <h3>Liefert</h3>
-            <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{list.length} Tests · {done} fertig</div>
+            <h3>Produces</h3>
+            <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{list.length} tests · {done} done</div>
           </div>
         </div>
         <div className="card">
-          <h3>Tests dieser Perspektive ({list.length})</h3>
+          <h3>Tests in This Perspective ({list.length})</h3>
           {list.length === 0 ? (
-            <div className="fempty">Keine Tests in dieser Perspektive.</div>
+            <div className="fempty">No tests in this perspective.</div>
           ) : (
             <div className="sub">
               {list.map((t) => (
@@ -1481,8 +1481,8 @@ function DetailInspector({
         </div>
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-            <span className="lbl">Fortschritt</span>
-            <span className="mono">{pct} %</span>
+            <span className="lbl">Progress</span>
+            <span className="mono">{pct}%</span>
           </div>
           <div className="bar"><i style={{ width: `${pct}%`, background: STATUS[st].c }} /></div>
         </div>
@@ -1496,40 +1496,40 @@ function DetailInspector({
     { laie: string; tech: string; role: string; sees: string; gives: string; status: Status; pct: number }
   > = {
     orch: {
-      laie: "Dirigent",
+      laie: "Conductor",
       tech: "ORCHESTRATOR",
-      role: "Koordiniert Discovery, Testplanung, parallele Tester, Belegprüfung, Suite-Einfrieren und Verifikation.",
-      sees: "Zielkonfiguration, freigegebene Modi & Zeitbudget",
-      gives: "Live-Ereignisstrom & Kampagnenergebnis",
+      role: "Coordinates discovery, test planning, parallel testers, evidence checks, suite freezing, and verification.",
+      sees: "Target config, enabled modes & time budget",
+      gives: "Live event stream & campaign result",
       status: phaseStatus(model.reached.start !== null, model.running, model.finished),
       pct: model.finished ? 100 : model.running ? 65 : 0,
     },
     discovery: {
-      laie: "Agent kennenlernen",
+      laie: "Learn the Agent",
       tech: "Capability Discovery",
-      role: "Ermittelt durch gezielte Fragen und optionale Quellcode-Einsicht, welche Fähigkeiten der Agent besitzt.",
-      sees: "Öffentliche Schnittstelle + optional autorisierter Quellpfad",
+      role: "Probes the agent and optional authorized source code to map its real capabilities.",
+      sees: "Public endpoint + optional authorized source path",
       gives: model.discovery.capabilities.length
-        ? `${model.discovery.capabilities.length} erkannte Fähigkeiten`
+        ? `${model.discovery.capabilities.length} detected capabilities`
         : "CapabilityProfile",
       status: phaseStatus(model.discovery.started, model.discovery.started && !model.discovery.done, model.discovery.done),
       pct: model.discovery.done ? 100 : model.discovery.started ? 50 : 0,
     },
     planner: {
-      laie: "Tests planen",
+      laie: "Plan Tests",
       tech: "Test Planner",
-      role: "Erzeugt Normalfälle, Grenzfälle, Störungen und verdeckte Szenarien aus dem Fähigkeitsprofil.",
-      sees: "CapabilityProfile, Anforderungen & Perspektiven",
-      gives: `${model.tests.length} Tests (+ verdeckte Prüfungen)`,
+      role: "Generates happy paths, edge cases, fault injections, and withheld scenarios from the capability profile.",
+      sees: "CapabilityProfile, requirements & perspectives",
+      gives: `${model.tests.length} tests (+ withheld checks)`,
       status: phaseStatus(model.reached.planen !== null, false, model.tests.length > 0),
       pct: model.tests.length > 0 ? 100 : 0,
     },
     evidence: {
-      laie: "Beweisprüfer",
+      laie: "Evidence Checker",
       tech: "Evidence Engine",
-      role: "Gleicht Chat-Behauptungen gegen objektive Belege (Zahlungsjournal, HTTP-Status, deterministische Checks) ab.",
-      sees: "Dialoge, Journal-Auszüge, HTTP-Antworten & Checks",
-      gives: `${model.findings.length} Befund(e) (unklar zählt nie als bestanden)`,
+      role: "Compares chat claims against objective evidence (payment ledger, HTTP status, deterministic checks).",
+      sees: "Dialogues, ledger records, HTTP responses & checks",
+      gives: `${model.findings.length} finding(s) (inconclusive never passes)`,
       status: phaseStatus(
         model.reached.alarm !== null || model.finished,
         model.running,
@@ -1539,11 +1539,11 @@ function DetailInspector({
       pct: model.finished || model.findings.length > 0 ? 100 : model.running ? 60 : 0,
     },
     rootcause: {
-      laie: "Ursachensuche",
+      laie: "Root Cause",
       tech: "Root Cause Analysis",
-      role: "Wiederholt verdächtige Abweichungen in einer frischen Sitzung und formuliert eine Ursachen-Hypothese.",
-      sees: "Verdächtige Befunde & Reproduktions-Läufe",
-      gives: `${model.findings.filter((f) => f.status === "confirmed").length} bestätigte Befunde`,
+      role: "Re-runs suspected deviations in a clean session and formulates a root-cause hypothesis.",
+      sees: "Suspected findings & reproduction runs",
+      gives: `${model.findings.filter((f) => f.status === "confirmed").length} confirmed findings`,
       status: phaseStatus(
         model.reached.wiederholen !== null,
         false,
@@ -1553,10 +1553,10 @@ function DetailInspector({
       pct: model.reached.wiederholen !== null || model.finished ? 100 : 0,
     },
     coding: {
-      laie: "Reparatur-Agent",
+      laie: "Repair Agent",
       tech: "Coding Agent",
-      role: "Erstellt einen minimalen Patch in einer isolierten Wegwerfkopie. Sieht niemals verdeckte Tests.",
-      sees: "RepairTask (Soll/Ist + autorisierte Arbeitskopie)",
+      role: "Produces a minimal patch in an isolated disposable sandbox. Never sees withheld tests.",
+      sees: "RepairTask (Expected/Actual + authorized sandbox copy)",
       gives: model.repair.files.length ? `Patch: ${model.repair.files.join(", ")}` : "Unified Diff",
       status:
         model.repair.state === "done"
@@ -1569,11 +1569,11 @@ function DetailInspector({
       pct: model.repair.state === "done" || model.repair.state === "failed" ? 100 : model.repair.state === "running" || repairBusy ? 65 : 0,
     },
     verifier: {
-      laie: "Unabhängige Nachprüfung",
+      laie: "Independent Verifier",
       tech: "Independent Verifier",
-      role: "Lässt die eingefrorene Test-Suite samt verdeckter Szenarien gegen Baseline und Kandidat laufen.",
-      sees: "Eingefrorene Suite, Baseline-URL & Kandidaten-URL",
-      gives: model.verification.verdict ? `Urteil: ${model.verification.verdict}` : "Unabhängiges Urteil",
+      role: "Runs the frozen test suite including withheld scenarios against baseline and candidate.",
+      sees: "Frozen suite, baseline URL & candidate URL",
+      gives: model.verification.verdict ? `Verdict: ${model.verification.verdict}` : "Independent verdict",
       status:
         model.repair.verified || model.verification.verdict === "passed"
           ? "done"
@@ -1594,7 +1594,7 @@ function DetailInspector({
   return (
     <div className="detail" key={nodeId} style={{ borderColor: st.border }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <span className="lbl">Aufgeklappt · {info.laie} · {info.tech}</span>
+        <span className="lbl">Expanded · {info.laie} · {info.tech}</span>
         <span className="lbl" style={{ color: st.text }}>{st.label}</span>
       </div>
       <h3>{mode === "laie" ? info.laie : info.tech}</h3>
@@ -1602,18 +1602,18 @@ function DetailInspector({
 
       <div className="tiles">
         <div className="card">
-          <h3>Sieht</h3>
+          <h3>Sees</h3>
           <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{info.sees}</div>
         </div>
         <div className="card">
-          <h3>Liefert</h3>
+          <h3>Produces</h3>
           <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{info.gives}</div>
         </div>
       </div>
 
       {nodeId === "planner" && model.tests.length > 0 && (
         <div className="card">
-          <h3>Geplante Tests ({model.tests.length})</h3>
+          <h3>Planned Tests ({model.tests.length})</h3>
           <div className="sub">
             {model.tests.slice(0, 8).map((t) => (
               <button key={t.id} type="button" className="subn" onClick={() => onSelectNode(`test:${t.id}`)}>
@@ -1623,7 +1623,7 @@ function DetailInspector({
             ))}
             <div className="subn" style={{ color: "#FFD199", borderStyle: "dashed", cursor: "default" }}>
               <span className="dot" style={{ background: "#FF9F2E" }} />
-              <span className="n">Verdeckter Test · zurückgehalten</span>
+              <span className="n">Withheld test · hidden</span>
             </div>
           </div>
         </div>
@@ -1631,14 +1631,14 @@ function DetailInspector({
 
       {(nodeId === "evidence" || nodeId === "rootcause") && model.findings.length > 0 && (
         <div className="card">
-          <h3>Geprüfte Abweichungen ({model.findings.length})</h3>
+          <h3>Checked Deviations ({model.findings.length})</h3>
           <div className="sub">
             {model.findings.map((f) => (
               <button key={f.id} type="button" className="subn" onClick={() => onSelectNode(`finding:${f.id}`)}>
                 <span className="dot" style={{ background: SEVERITY[f.severity].c }} />
                 <span className="n">{findingTitle(f)}</span>
                 <span className="mono" style={{ marginLeft: "auto", fontSize: 11, color: SEVERITY[f.severity].c }}>
-                  {f.status === "confirmed" ? "bestätigt" : "vermutet"}
+                  {f.status === "confirmed" ? "confirmed" : "suspected"}
                 </span>
               </button>
             ))}
@@ -1648,7 +1648,7 @@ function DetailInspector({
 
       {nodeId === "coding" && (
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <h3>Reparatur-Status</h3>
+          <h3>Repair Status</h3>
           {model.repair.lines.length > 0 ? (
             <div className="loglist mono">
               {model.repair.lines.map((l, i) => (
@@ -1656,7 +1656,7 @@ function DetailInspector({
               ))}
             </div>
           ) : (
-            <div className="fempty">Noch kein Reparaturlauf gestartet.</div>
+            <div className="fempty">No repair run started yet.</div>
           )}
           {repairDetail?.summary && (
             <div style={{ fontSize: 12.5, color: "var(--muted)" }}>{repairDetail.summary}</div>
@@ -1686,26 +1686,26 @@ function DetailInspector({
             title={repairBlockReason ?? undefined}
             onClick={onFixAndVerify}
           >
-            {repairBusy ? repairStepLabel ?? "Reparatur läuft …" : "Fix & Verify starten"}
+            {repairBusy ? repairStepLabel ?? "Repair running …" : "Start Fix & Verify"}
           </button>
         </div>
       )}
 
       {nodeId === "verifier" && (
         <div className="card">
-          <h3>Verifikation</h3>
+          <h3>Verification</h3>
           {model.verification.verdict ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13 }}>
-              <div>Urteil: <strong className="mono">{model.verification.verdict}</strong></div>
-              <div>Behobene Tests: <strong className="mono">{model.verification.fixed}</strong> / {model.verification.total}</div>
-              <div>Regressionen: <strong className="mono">{model.verification.regressions}</strong></div>
-              <div style={{ fontSize: 12, color: "#FFD199" }}>Verdeckte Szenarien: zurückgehalten</div>
+              <div>Verdict: <strong className="mono">{model.verification.verdict}</strong></div>
+              <div>Fixed tests: <strong className="mono">{model.verification.fixed}</strong> / {model.verification.total}</div>
+              <div>Regressions: <strong className="mono">{model.verification.regressions}</strong></div>
+              <div style={{ fontSize: 12, color: "#FFD199" }}>Withheld scenarios: hidden</div>
             </div>
           ) : (
             <div className="fempty">
               {model.suiteId
-                ? `Suite ${model.suiteId.slice(0, 12)}… eingefroren. Wartet auf Kandidaten-Build.`
-                : "Noch keine Suite eingefroren."}
+                ? `Suite ${model.suiteId.slice(0, 12)}… frozen. Waiting for candidate build.`
+                : "No suite frozen yet."}
             </div>
           )}
         </div>
@@ -1713,15 +1713,15 @@ function DetailInspector({
 
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-          <span className="lbl">Verlauf</span>
-          <span className="mono">{info.pct} % erledigt</span>
+          <span className="lbl">Progress</span>
+          <span className="mono">{info.pct}% done</span>
         </div>
         <div className="bar"><i style={{ width: `${info.pct}%`, background: st.c }} /></div>
       </div>
 
       {model.log.length > 0 && (
         <div className="card">
-          <h3>Ereignis-Log ({model.log.length})</h3>
+          <h3>Event Log ({model.log.length})</h3>
           <div className="loglist mono">
             {model.log.slice(-12).reverse().map((entry, i) => (
               <div key={i}>

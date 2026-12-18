@@ -69,9 +69,9 @@ export function ConnectionStatus({
   if (health?.repair_provider) {
     const avail =
       health.repair_provider_available === true
-        ? "bereit"
+        ? "ready"
         : health.repair_provider_available === false
-          ? "fehlt"
+          ? "missing"
           : "";
     repairLabel = avail
       ? `${repairMode} (${health.repair_provider}: ${avail})`
@@ -91,9 +91,9 @@ export function ConnectionStatus({
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label="Systemstatus">
-      <Badge label="Backend" value={backend} tone={backendTone} />
-      <Badge label="SSE-Stream" value={stream} tone={streamTone} />
+    <div className="flex flex-wrap items-center gap-2" aria-label="System status">
+      <Badge label="Backend" value={{ prüfe: "checking", verbunden: "connected", getrennt: "disconnected" }[backend]} tone={backendTone} />
+      <Badge label="SSE-Stream" value={{ inaktiv: "inactive", verbinde: "connecting", live: "live", beendet: "ended", unterbrochen: "interrupted" }[stream]} tone={streamTone} />
       <Badge
         label="Intelligence"
         value={intelligenceMode}

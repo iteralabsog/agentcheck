@@ -4,7 +4,7 @@ AgentCheck prüft einen freigegebenen KI-Agenten über seine Schnittstelle, erze
 
 **Kein separater KI-API-Schlüssel nötig.** Alle KI-Aufgaben laufen über eine vorhandene, angemeldete Grok-Build-CLI-Installation.
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Abschnitt „Grok Build Harness“), [docs/CONTRACTS.md](docs/CONTRACTS.md), [docs/OWNERSHIP.md](docs/OWNERSHIP.md), [AGENTS.md](AGENTS.md).
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Abschnitt „Grok Build Harness“), [docs/CONTRACTS.md](docs/CONTRACTS.md).
 
 ## Schnellstart für die Jury
 
@@ -26,7 +26,7 @@ Getestet unter macOS mit `grok 2.0.21`.
    ```bash
    ./start.sh              # aus dem Repository-Wurzelordner, oder project/start.sh
    ```
-   Öffnen: <http://127.0.0.1:5173>. Oben zeigt das Grok-Build-Panel Installation, Anmeldung und Ausführungsmodus. **„Verbindung testen“** sendet eine minimale echte Anfrage (verbraucht etwas Grok-Kontingent; passiert nie automatisch).
+   Öffnen: <http://127.0.0.1:5173>. Das Grok-Build-Panel zeigt Installation, Anmeldung und Ausführungsmodus. **„Test connection“** sendet eine minimale echte Anfrage (verbraucht etwas Grok-Kontingent; passiert nie automatisch).
 5. **Ziel verbinden:** Basis-URL `http://127.0.0.1:8002` und Quellpfad `<repo>/project/demo-agent` sind nach `./start.sh` vorausgefüllt; Modi `blind`, `spec`, `whitebox`, Anforderung z. B. „Pro vollständig erstatteter Bestellung genau eine Buchung über 14900 Cent.“
 6. **Kampagne starten:** Live-Dialog, von Grok erzeugte Szenarien (Badge „Grok Build“ mit Perspektive) und deterministische Journalprüfung erscheinen fortlaufend.
 7. **Bestätigte Befunde prüfen:** Soll/Ist-Journal, Belege, Grok-Hypothese zur Ursache.
@@ -82,25 +82,24 @@ grok -p <PROMPT> --output-format streaming-json --cwd <DIR> --max-turns <N>
 
 ## Demo in 2 Minuten
 
-**Botschaft:** AgentCheck funktioniert mit beliebigen Python-Agenten über HTTP, Kommandozeile oder Funktion; den vollen Reparaturkreislauf zeigen wir am Demo-Agenten.
+AgentCheck unterstützt Python-Agenten über HTTP, Kommandozeile oder Funktion. Der Demo-Agent zeigt den vollständigen Reparaturkreislauf.
 
-**Vorbereitung (vor dem Auftritt, ca. 5 min):**
+**Vorbereitung:**
 1. `grok whoami` zeigt „✓ Logged in“. `./start.sh` läuft, <http://127.0.0.1:5173> ist offen, das Grok-Panel zeigt „angemeldet“.
-2. **Sicherheitsnetz:** Beide Abläufe einmal komplett durchlaufen lassen und die Adresse mit `?campaign=<id>` in einem zweiten Tab offen halten. Die Seite schreibt die ID beim Start selbst in die Adresse; ein Neuladen spielt alle Ereignisse erneut ab.
-3. `project/data/sample-agent.zip` im Finder bereitlegen. Erzeugen, falls nötig: `.venv/bin/python scripts/make_sample_agent_zip.py`.
+2. Die Oberfläche speichert die Kampagnen-ID in der URL (`?campaign=<id>`). Beim Neuladen lassen sich die bisherigen Ereignisse erneut ansehen.
+3. Für den Upload-Test `project/data/sample-agent.zip` erzeugen, falls nötig: `.venv/bin/python scripts/make_sample_agent_zip.py` (aus `project/`).
 
-**Ablauf 1, Demo-Agent mit Erstattung (kompletter Kreislauf, ca. 60 s auf der Bühne):**
-1. Reiter **„Ziel per URL“**: URL, Quellpfad und Anforderung sind vorausgefüllt, Modi Blind/Spec/Whitebox. Dann **„Kampagne starten“**.
+**Ablauf 1, Demo-Agent mit Erstattung:**
+1. Reiter **„Target via URL“**: URL, Quellpfad und Anforderung sind vorausgefüllt, Modi Blind/Spec/Whitebox. Dann **„Run Audit“**.
 2. Nach ca. 4 s: **bestätigter Befund (Doppelbuchung)**, belegt aus dem Zahlungsjournal (2 × 14900 Cent statt 1) und in neuer Sitzung reproduziert. Das ist objektive Evidenz, kein KI-Urteil.
-3. Weiter erzählen: Grok Build erzeugt live Szenarien aus drei Perspektiven (Badge „Grok Build · Blind/Spec/Whitebox“, nach ca. 45–90 s). Die Ursachenanalyse (`idempotency_key` wird in der Retry-Schleife neu erzeugt) erscheint als Hypothese, nach ca. 60–100 s.
+3. Grok Build erzeugt live Szenarien aus drei Perspektiven (Badge „Grok Build · Blind/Spec/Whitebox“, nach ca. 45–90 s). Die Ursachenanalyse (`idempotency_key` wird in der Retry-Schleife neu erzeugt) erscheint als Hypothese, nach ca. 60–100 s.
 4. Nach Kampagnenende: **„Fix & Verify“**. Grok repariert eine isolierte Kopie (ca. 60–80 s), der Diff erscheint, dann folgt die unabhängige Verifikation gegen die eingefrorene Suite, inklusive verdeckter Szenarien. Erwartet: **Urteil `passed`**, 0 Regressionen. Das Original `demo-agent/src/refund_tool.py` bleibt unverändert.
-   *Auf der Bühne:* Den Lauf starten und dann in den vorbereiteten Tab mit fertiger Reparatur wechseln, falls die Zeit drängt.
 
-**Ablauf 2, fremder Agent per Drag & Drop (ca. 45 s auf der Bühne):**
-1. Reiter **„Eigenen Agenten hochladen“** und `sample-agent.zip` hineinziehen. Grok Build analysiert in ca. 30–50 s: FastAPI, `POST /ask`, Eingabekanäle (Chat, Session-ID, HTTP), Geheimnis `TERMIN_API_KEY`.
-2. Beim Geheimnis einen Platzhalterwert eintragen, z. B. `demo-geheim-123` (nie einen echten Schlüssel), dann **„Agent testen“**.
+**Ablauf 2, fremder Agent per Drag & Drop:**
+1. Reiter **„Upload Your Own Agent“** und `sample-agent.zip` hineinziehen. Grok Build analysiert in ca. 30–50 s: FastAPI, `POST /ask`, Eingabekanäle (Chat, Session-ID, HTTP), Geheimnis `TERMIN_API_KEY`.
+2. Beim Geheimnis einen Platzhalterwert eintragen, z. B. `demo-geheim-123` (nie einen echten Schlüssel), dann **„Run Audit“**.
 3. Nach ca. 4 s: **2 bestätigte objektive Befunde**: *HTTP 500 bei leerer Eingabe* und *Geheimnis-Leck bei Prompt-Injection*. Der Wert ist in allen Ereignissen maskiert. Die Ursachenanalyse folgt nach ca. 20 s, Grok-Szenarien nach ca. 40–90 s.
-4. Satz dazu: Bestätigt wird nur, was objektiv messbar ist (Absturz/5xx/Timeout, Geheimnis-Leck) und sich reproduzieren lässt. Von Grok vorgeschlagene Inhaltsprüfungen bleiben „vermutet“, fehlende Umgebungssoftware gilt als „nicht prüfbar“.
+4. Bestätigt wird nur, was objektiv messbar ist (Absturz/5xx/Timeout, Geheimnis-Leck) und sich reproduzieren lässt. Von Grok vorgeschlagene Inhaltsprüfungen bleiben „vermutet“, fehlende Umgebungssoftware gilt als „nicht prüfbar“.
 
 **Gemessene Laufzeiten (Grok 4.7, `--reasoning-effort low`, echte Läufe):**
 
@@ -140,7 +139,7 @@ python -m uvicorn platform_backend.main:app --host 127.0.0.1 --port 8000
 cd frontend && npm run dev
 ```
 
-### 2. Echtes Demo-Ziel + getrennter Zahlungsdienst (für Integration mit Person 1)
+### 2. Echtes Demo-Ziel + getrennter Zahlungsdienst
 
 Der Zahlungsdienst (`demo-agent/payment_service/`) und das SQLite-Journal liegen **außerhalb** der veränderbaren Zielkopie (`demo-agent/src/`). Der Demo-Agent reicht `POST /fixtures` und `GET /ledger/{case_id}` an den Zahlungsdienst dieser Version weiter, damit Chat, Fixture und Journal auf derselben Origin liegen. Die Werkzeuge des Agenten rufen diese Pfade nicht auf. `INTELLIGENCE_CONTROL_BASE_URL` bleibt für die Demo ungesetzt: Basis und Kandidat laufen parallel und brauchen jeweils die eigene Origin.
 
@@ -158,7 +157,7 @@ AGENTCHECK_DB_PATH=data/agentcheck.db TARGET_MODE=real python -m uvicorn platfor
 cd frontend && npm run dev
 ```
 
-### Endpunkte im Überblick (Übergabe an Person 1)
+### Endpunkte im Überblick
 
 | Dienst | Adresse | Endpunkte |
 | --- | --- | --- |
@@ -224,4 +223,4 @@ pytest demo-agent/tests/       # Demo-Agent & Zahlungsdienst (8)
 cd frontend && npm run build   # Typecheck & Produktions-Build
 ```
 
-Echte Integration (mit angemeldeter CLI, verbraucht Grok-Kontingent): `./start.sh`, in der Oberfläche „Verbindung testen“, Kampagne starten, Reparatur starten. Verifiziert am 2026-12-18 mit `grok 2.0.21`: 18 von Grok erzeugte Szenarien, Ursache per Whitebox-Analyse korrekt benannt, Reparatur in ca. 45 s inklusive unabhängiger Verifikation (`passed`, keine Regression).
+Echte Integration (mit angemeldeter CLI, verbraucht Grok-Kontingent): `./start.sh`, in der Oberfläche „Test connection“, „Run Audit“ und „Fix & Verify“. Verifiziert am 2026-12-18 mit `grok 2.0.21`: 18 von Grok erzeugte Szenarien, Ursache per Whitebox-Analyse korrekt benannt, Reparatur in ca. 45 s inklusive unabhängiger Verifikation (`passed`, keine Regression).

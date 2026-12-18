@@ -8,7 +8,7 @@ export interface ExecutionClass {
   category: ExecutionCategory;
   /** Short label for badges. */
   short: string;
-  /** Full German label of the execution category. */
+  /** Full label of the execution category. */
   label: string;
   /** Availability / authentication summary. */
   availability: string;
@@ -23,10 +23,10 @@ export function classifyGrok(
   if (executionMode === "deterministic" || state === "disabled") {
     return {
       category: "deterministic",
-      short: "deterministisch",
-      label: "Deterministische lokale Ausführung",
-      availability: "abgeschaltet (AI_EXECUTION_MODE=deterministic)",
-      auth: "nicht erforderlich",
+      short: "deterministic",
+      label: "Deterministic local execution",
+      availability: "disabled (AI_EXECUTION_MODE=deterministic)",
+      auth: "not required",
       tone: "slate",
     };
   }
@@ -36,62 +36,62 @@ export function classifyGrok(
       return {
         category: "real",
         short: "Grok Build",
-        label: "Echte Grok-Build-Ausführung",
-        availability: "installiert",
-        auth: state === "ready" ? "angemeldet (Verbindung bestätigt)" : "angemeldet",
+        label: "Real Grok Build execution",
+        availability: "installed",
+        auth: state === "ready" ? "signed in (connection confirmed)" : "signed in",
         tone: "green",
       };
     case "auth_unknown":
     case "installed":
       return {
         category: "restricted",
-        short: "unbestätigt",
-        label: "Eingeschränkte Funktion – Anmeldung unbestätigt",
-        availability: "installiert",
-        auth: "unbekannt (Verbindungstest ausstehend)",
+        short: "unconfirmed",
+        label: "Limited functionality — authentication unconfirmed",
+        availability: "installed",
+        auth: "unknown (connection test pending)",
         tone: "amber",
       };
     case "auth_required":
       return {
         category: "restricted",
-        short: "Anmeldung nötig",
-        label: "Eingeschränkte Funktion – Anmeldung erforderlich",
-        availability: "installiert",
-        auth: "nicht angemeldet",
+        short: "Sign-in required",
+        label: "Limited functionality — sign-in required",
+        availability: "installed",
+        auth: "not signed in",
         tone: "red",
       };
     case "usage_limit":
       return {
         category: "restricted",
-        short: "Kontingent erschöpft",
-        label: "Eingeschränkte Funktion – Nutzungslimit erreicht",
-        availability: "installiert",
-        auth: "angemeldet",
+        short: "Usage limit reached",
+        label: "Limited functionality — usage limit reached",
+        availability: "installed",
+        auth: "signed in",
         tone: "red",
       };
     case "execution_failed":
       return {
         category: "restricted",
-        short: "Fehler",
-        label: "Eingeschränkte Funktion – letzte Ausführung fehlgeschlagen",
-        availability: "installiert",
-        auth: "unklar",
+        short: "Error",
+        label: "Limited functionality — last run failed",
+        availability: "installed",
+        auth: "unknown",
         tone: "amber",
       };
     case "not_installed":
       return {
         category: "unavailable",
-        short: "nicht verfügbar",
-        label: "Nicht verfügbar – Grok Build CLI nicht installiert",
-        availability: "nicht installiert",
+        short: "unavailable",
+        label: "Unavailable — Grok Build CLI not installed",
+        availability: "not installed",
         auth: "—",
         tone: "red",
       };
     default:
       return {
         category: "unknown",
-        short: "prüfe",
-        label: "Status wird ermittelt …",
+        short: "checking",
+        label: "Checking status …",
         availability: "—",
         auth: "—",
         tone: "slate",
@@ -100,18 +100,18 @@ export function classifyGrok(
 }
 
 const ROLE_LABELS: Array<[RegExp, string]> = [
-  [/^connection_test$/, "Verbindungstest"],
-  [/blind/, "Testplanung (blind)"],
-  [/spec/, "Testplanung (Spezifikation)"],
-  [/whitebox/, "Testplanung (Whitebox)"],
-  [/planner/, "Testplanung"],
-  [/analyst|analysis/, "Fehleranalyse"],
-  [/repair/, "Reparatur"],
+  [/^connection_test$/, "Connection test"],
+  [/blind/, "Test planning (blind)"],
+  [/spec/, "Test planning (specification)"],
+  [/whitebox/, "Test planning (white box)"],
+  [/planner/, "Test planning"],
+  [/analyst|analysis/, "Error analysis"],
+  [/repair/, "Repair"],
 ];
 
 export function roleLabel(role: string | null | undefined): string {
   if (!role) {
-    return "Unbekannte Rolle";
+    return "Unknown role";
   }
   for (const [pattern, label] of ROLE_LABELS) {
     if (pattern.test(role)) {
@@ -130,7 +130,7 @@ export function formatDuration(ms: number | null | undefined): string {
   }
   const seconds = ms / 1000;
   if (seconds < 60) {
-    return `${seconds.toFixed(1).replace(".", ",")} s`;
+    return `${seconds.toFixed(1)} s`;
   }
   const minutes = Math.floor(seconds / 60);
   const rest = Math.round(seconds % 60);

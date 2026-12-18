@@ -27,7 +27,7 @@ function eventTypeStyle(type: EventType): string {
 function AiBadge({ ai }: { ai: AiInfo }) {
   const isGrok = ai.real === true || (ai.real === undefined && /grok/i.test(ai.engine ?? ""));
   const failed = Boolean(ai.error);
-  const label = isGrok ? "Grok Build" : "deterministisch";
+  const label = isGrok ? "Grok Build" : "deterministic";
   const style = failed
     ? "bg-red-100 text-red-900"
     : isGrok
@@ -35,9 +35,9 @@ function AiBadge({ ai }: { ai: AiInfo }) {
       : "bg-slate-200 text-slate-700";
   const details = [
     ai.engine ? `Engine: ${ai.engine}` : null,
-    ai.perspective ? `Perspektive: ${ai.perspective}` : null,
-    typeof ai.duration_ms === "number" ? `Dauer: ${formatDuration(ai.duration_ms)}` : null,
-    ai.error ? `Fehler: ${ai.error}` : null,
+    ai.perspective ? `Perspective: ${ai.perspective}` : null,
+    typeof ai.duration_ms === "number" ? `Duration: ${formatDuration(ai.duration_ms)}` : null,
+    ai.error ? `Error: ${ai.error}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -49,7 +49,7 @@ function AiBadge({ ai }: { ai: AiInfo }) {
       {label}
       {ai.perspective ? ` · ${ai.perspective}` : ""}
       {typeof ai.duration_ms === "number" ? ` · ${formatDuration(ai.duration_ms)}` : ""}
-      {failed ? " · Fehler" : ""}
+      {failed ? " · Error" : ""}
     </span>
   );
 }
@@ -76,7 +76,7 @@ export function EventList({ events }: EventListProps) {
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-2">
           <h2 id="activity-log-heading" className="text-sm font-semibold text-slate-900">
-            Bereinigtes Aktivitätsprotokoll
+            Sanitized activity log
           </h2>
           <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">
             {uniqueEvents.length}
@@ -87,7 +87,7 @@ export function EventList({ events }: EventListProps) {
           onClick={() => setCollapsed((c) => !c)}
           className="rounded border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
         >
-          {collapsed ? "Anzeigen" : "Ausblenden"}
+          {collapsed ? "Show" : "Hide"}
         </button>
       </div>
 
@@ -95,7 +95,7 @@ export function EventList({ events }: EventListProps) {
         <div className="max-h-80 overflow-y-auto p-3">
           {uniqueEvents.length === 0 ? (
             <p className="py-4 text-center text-xs text-slate-500">
-              Noch keine Ereignisse im Strom.
+              No events in the stream yet.
             </p>
           ) : (
             <ol aria-live="polite" className="divide-y divide-slate-100">

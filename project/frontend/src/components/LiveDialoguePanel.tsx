@@ -37,9 +37,9 @@ function statusBadge(status: DerivedTestRow["status"]): { label: string; cls: st
     case "inconclusive":
       return { label: "inconclusive", cls: "border-amber-200 bg-amber-50 text-amber-900" };
     case "running":
-      return { label: "läuft", cls: "border-sky-200 bg-sky-50 text-sky-900" };
+      return { label: "running", cls: "border-sky-200 bg-sky-50 text-sky-900" };
     case "planned":
-      return { label: "geplant", cls: "border-slate-200 bg-slate-50 text-slate-700" };
+      return { label: "planned", cls: "border-slate-200 bg-slate-50 text-slate-700" };
   }
 }
 
@@ -151,7 +151,7 @@ export function LiveDialoguePanel({ events }: LiveDialoguePanelProps) {
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 id="test-status-heading" className="text-sm font-semibold text-slate-900">
-            Testszenarien
+            Test scenarios
           </h2>
           <span className="font-mono text-xs text-slate-500">{tests.length}</span>
         </div>
@@ -159,7 +159,7 @@ export function LiveDialoguePanel({ events }: LiveDialoguePanelProps) {
         <div className="max-h-96 overflow-y-auto p-3">
           {tests.length === 0 ? (
             <p className="py-4 text-center text-xs text-slate-500">
-              Noch keine Testszenarien gestartet.
+              No test scenarios started yet.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -205,17 +205,17 @@ export function LiveDialoguePanel({ events }: LiveDialoguePanelProps) {
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 id="live-dialogue-heading" className="text-sm font-semibold text-slate-900">
-            Live-Dialog
+            Live dialogue
           </h2>
           <span className="font-mono text-xs text-slate-500">
-            {messages.length} {messages.length === 1 ? "Nachricht" : "Nachrichten"}
+            {messages.length} {messages.length === 1 ? "message" : "messages"}
           </span>
         </div>
 
         <div aria-live="polite" className="max-h-96 space-y-3 overflow-y-auto p-4">
           {messages.length === 0 ? (
             <p className="py-4 text-center text-xs text-slate-500">
-              Noch keine Dialog-Nachrichten empfangen.
+              No dialogue messages received yet.
             </p>
           ) : (
             messages.map((msg) => {
@@ -240,7 +240,7 @@ export function LiveDialoguePanel({ events }: LiveDialoguePanelProps) {
                       }`}
                     >
                       <span className="font-semibold uppercase tracking-wide">
-                        {isUser ? "Prüfer (User)" : msg.role === "assistant" ? "Ziel-Agent" : "System"}
+                        {isUser ? "Tester (User)" : msg.role === "assistant" ? "Target agent" : "System"}
                       </span>
                       <time dateTime={msg.timestamp} className="font-mono">
                         {formatTime(msg.timestamp)}
@@ -263,7 +263,7 @@ export function LiveDialoguePanel({ events }: LiveDialoguePanelProps) {
                                 : "border border-slate-200 bg-white text-slate-600"
                             }`}
                           >
-                            Beleg: {shortId(ref, 12)}
+                            Evidence: {shortId(ref, 12)}
                           </span>
                         ))}
                       </div>

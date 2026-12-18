@@ -67,25 +67,25 @@ curl -s http://127.0.0.1:8000/health
 
 ### 4. Demo in 2 Minuten durchspielen (Browser)
 
-Öffne **`http://127.0.0.1:5173`** im Browser. Die Oberfläche startet direkt im dunklen **Übersicht (Animation)**-Tab.
+Öffne **`http://127.0.0.1:5173`** im Browser. Die Oberfläche startet direkt im dunklen **Overview · Animation**-Tab.
 
 #### Ablauf A: Demo-Agent testen & automatisch reparieren (End-to-End)
-1. **Kampagne starten:** Klicke oben in der Kopfzeile (oder rechts in der Karte) auf **`▶ Prüfung starten`**.
-   - Der Demo-Agent (`http://127.0.0.1:9002` bzw. `:8002`) und sein freigegebener Quellpfad (`project/demo-agent`) sind bereits automatisch vorausgefüllt.
-2. **Live verfolgen (Tab `Übersicht`):**
+1. **Kampagne starten:** Klicke oben in der Kopfzeile (oder rechts in der Karte) auf **`▶ Run Audit`**.
+   - Der Demo-Agent (`http://127.0.0.1:8002`) und sein freigegebener Quellpfad (`project/demo-agent`) sind bereits automatisch vorausgefüllt.
+2. **Live verfolgen (Tab `Overview`):**
    - Verfolge live die Schritte *Fähigkeiten erkennen → Tests planen → Parallele Tester (Blind, Spec, Whitebox, Basis) → Beleg prüfen → Wiederholen → Suite einfrieren*.
    - In der rechten Spalte erscheinen echte **Findings** (z. B. *Doppelte Buchung*: Agent meldet „einmalig erstattet“, das Zahlungsjournal zeigt 2× 149,00 € = 298,00 €).
 3. **In die Tiefe schauen (Tab `Details`):**
-   - Klicke auf **„Im Detail-Baum ansehen →“** oder auf ein Finding.
-   - Umschalter **Einfach / Technisch**, anklickbare Knoten im Orchestrierungs-Baum, aufklappbare **Testverläufe** mit komplettem Chat-Mitschnitt und objektiven Belegen.
+   - Klicke auf **„View in Detail Tree →“** oder auf ein Finding.
+   - Umschalter **Simple / Technical**, anklickbare Knoten im Orchestrierungs-Baum, aufklappbare **Test Runs** mit komplettem Chat-Mitschnitt und objektiven Belegen.
 4. **Reparieren & unabhängig verifizieren:**
-   - Nach Schritt *Suite einfrieren* klicke auf **`Fix & Verify starten →`** (in **Übersicht** oder unten rechts in **Details**).
+   - Nach Schritt *Suite einfrieren* klicke auf **`Start Fix & Verify →`** (in **Overview** oder **Fix & Verify** unten rechts in **Details**).
    - Grok Build erstellt einen Patch in einer **isolierten Wegwerfkopie** (ohne verdeckte Tests zu sehen), startet den gepatchten Kandidaten und der unabhängige Verifier prüft Alt gegen Neu inkl. verdeckter Szenarien.
 
 #### Ablauf B: Eigenen Agenten testen
-1. Wechsle oben in den Tab **`Ziel / Upload`**.
-2. Wähle **`Eigenen Agenten hochladen`** (ZIP oder Ordner per Drag & Drop) oder **`Ziel per URL`** für einen laufenden HTTP-Agenten.
-3. Klicke auf **Kampagne starten** – die Oberfläche wechselt automatisch in die Live-Übersicht.
+1. Wechsle oben in den Tab **`Target / Upload`**.
+2. Wähle **`Upload Your Own Agent`** (ZIP oder Ordner per Drag & Drop) oder **`Target via URL`** für einen laufenden HTTP-Agenten.
+3. Klicke auf **Run Audit** – die Oberfläche wechselt automatisch in die Live-Übersicht.
 
 ---
 
@@ -99,5 +99,6 @@ curl -s http://127.0.0.1:8000/health
 ---
 
 ## Weitere Dokumentation
+- [Demo-Video (Englisch, MP4)](demo-jury-en.mp4)
 - Ausführliche technische Projekt-Doku: [project/README.md](project/README.md)
 - Architektur & Sicherheitsgrenzen: [project/docs/ARCHITECTURE.md](project/docs/ARCHITECTURE.md)

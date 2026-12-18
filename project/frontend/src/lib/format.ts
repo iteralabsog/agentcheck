@@ -1,6 +1,6 @@
 import type { CampaignEvent, Finding } from "../types/contracts";
 
-const EUR_FORMATTER = new Intl.NumberFormat("de-DE", {
+const EUR_FORMATTER = new Intl.NumberFormat("en-GB", {
   style: "currency",
   currency: "EUR",
 });
@@ -14,7 +14,7 @@ export function formatTime(iso: string): string {
   if (Number.isNaN(parsed.getTime())) {
     return iso;
   }
-  return parsed.toLocaleTimeString("de-DE", {
+  return parsed.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",

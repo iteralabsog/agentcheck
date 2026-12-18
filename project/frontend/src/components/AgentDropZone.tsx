@@ -32,7 +32,7 @@ interface AgentDropZoneProps {
   phase: "idle" | "starting" | "running" | "finished" | "cancelled" | "error";
   /** Page-owned launch: awaits target creation, then starts the campaign via the existing flow. Returns an error message or null. */
   onLaunch: (createTarget: () => Promise<TargetView>) => Promise<string | null>;
-  onCancel: () => void;
+  onProfile: (profile: AgentProfile | null) => void;
   onReset: () => void;
 }
 
@@ -133,37 +133,37 @@ function formatBytes(bytes: number): string {
 
 function describeInvocation(inv: Invocation): string {
   if (inv.kind === "http") {
-    const start = inv.start_command?.length ? inv.start_command.join(" ") : "(kein Startbefehl)";
-    return `HTTP-Server: ${start} → ${inv.method || "POST"} ${inv.path || "/"}${
-      inv.port_env ? ` (Port via ${inv.port_env})` : ""
+    const start = inv.start_command?.length ? inv.start_command.join(" ") : "(no start command)";
+    return `HTTP Server: ${start} → ${inv.method || "POST"} ${inv.path || "/"}${
+      inv.port_env ? ` (port via ${inv.port_env})` : ""
     }`;
   }
   if (inv.kind === "python_function") {
-    return `Python-Funktion: ${inv.python_module ?? "?"}.${inv.python_function ?? "?"} (Aufrufstil: ${inv.call_style})`;
+    return `Python Function: ${inv.python_module ?? "?"}.${inv.python_function ?? "?"} (call style: ${inv.call_style})`;
   }
-  const cmd = inv.cli_command?.length ? inv.cli_command.join(" ") : "(kein Befehl)";
-  return `CLI: ${cmd}${inv.use_stdin ? " (Eingabe über stdin)" : ""}`;
+  const cmd = inv.cli_command?.length ? inv.cli_command.join(" ") : "(no command)";
+  return `CLI: ${cmd}${inv.use_stdin ? " (input via stdin)" : ""}`;
 }
 
 const KIND_LABEL: Record<InputChannel["kind"], string> = {
   chat_message: "Chat",
   http_request: "HTTP",
-  function_args: "Funktionsargumente",
-  cli_args: "CLI-Argumente",
+  function_args: "Function Args",
+  cli_args: "CLI Args",
   stdin: "stdin",
-  file: "Datei",
-  env_var: "Umgebungsvariable",
-  tool_result: "Tool-Ergebnis",
+  file: "File",
+  env_var: "Env Var",
+  tool_result: "Tool Result",
   webhook_event: "Webhook",
-  form_field: "Formularfeld",
-  other: "Sonstiges",
+  form_field: "Form Field",
+  other: "Other",
 };
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
-export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZoneProps) {
+export function AgentDropZone({ phase, onLaunch, onProfile, onReset }: AgentDropZoneProps) {
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -189,7 +189,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
       el.setAttribute("webkitdirectory", "");
       el.setAttribute("directory", "");
     }
-  }, []);
+  }, [profile]);
 
   useEffect(() => {
     if (stage !== "analyzing") {
@@ -209,6 +209,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
     setPending(null);
     setUpload(null);
     setProfile(null);
+    onProfile(null);
     setAgentName("");
     setEnvValues({});
     setRequirementsText("");
@@ -220,7 +221,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
     setError(null);
     if (next.kind === "folder" && next.files.length === 0) {
       setStage("idle");
-      setError("Der Ordner enthält keine verwertbaren Dateien.");
+      setError("The folder contains no usable files.");
       return;
     }
     if (next.bytes > SIZE_WARN_BYTES) {
@@ -261,7 +262,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
     } catch (caught) {
       setStage("idle");
       setError(
-        `Hochladen fehlgeschlagen: ${caught instanceof Error ? caught.message : "unbekannter Fehler"}`,
+        `Upload failed: ${caught instanceof Error ? caught.message : "unknown error"}`,
       );
       return;
     }
@@ -276,6 +277,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
     try {
       const result = await analyzeAgent(agentId);
       setProfile(result);
+      onProfile(result);
       if (result.name) {
         setAgentName(result.name);
       }
@@ -284,7 +286,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
     } catch (caught) {
       setStage("idle");
       setError(
-        `Analyse fehlgeschlagen: ${caught instanceof Error ? caught.message : "unbekannter Fehler"}`,
+        `Analysis failed: ${caught instanceof Error ? caught.message : "unknown error"}`,
       );
     }
   }
@@ -316,7 +318,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
 
     if (entries.length === 0) {
       if (droppedFiles.length === 0) {
-        setError("Keine Dateien erkannt. Bitte eine .zip-Datei oder einen Ordner ablegen.");
+        setError("No files detected. Please drop a .zip file or a folder.");
         return;
       }
       prepareFolder(
@@ -338,7 +340,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
       prepareFolder(collected, fallback, skipped.count);
     } catch {
       setStage("idle");
-      setError("Ordner konnte nicht gelesen werden. Bitte über „Ordner wählen“ erneut versuchen.");
+      setError("Could not read folder. Please try again using \"Choose Folder\".");
     }
   }
 
@@ -347,7 +349,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
     event.target.value = "";
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".zip")) {
-      setError("Bitte eine .zip-Datei wählen.");
+      setError("Please select a .zip file.");
       return;
     }
     stagePending({ kind: "zip", file, bytes: file.size });
@@ -394,7 +396,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
     );
     setStage("profile");
     if (failure) {
-      setError(`Start fehlgeschlagen: ${failure}`);
+      setError(`Failed to start: ${failure}`);
     }
   }
 
@@ -409,27 +411,9 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
     "mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500";
 
   return (
-    <section
-      aria-labelledby="agent-upload-heading"
-      className="rounded-lg border border-slate-200 bg-white shadow-sm"
-    >
-      <div className="border-b border-slate-200 px-4 py-3">
-        <h2 id="agent-upload-heading" className="text-sm font-semibold text-slate-900">
-          Eigenen Agenten hochladen
-        </h2>
-        <p className="text-xs text-slate-500">
-          ZIP oder Ordner ablegen – Grok Build analysiert Aufruf, Eingänge und Konfiguration
-        </p>
-      </div>
-
-      <div className="space-y-4 p-4">
-        <div
-          role="note"
-          className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
-        >
-          Hochgeladener Code läuft lokal als Prozess – nur vertrauenswürdige Agenten hochladen.
-        </div>
-
+    <section className="space-y-4">
+      <div className="space-y-4">
+        {!profile && <p role="note" className="upload-note">Only upload trusted agents. Code executes locally.</p>}
         {error ? (
           <div
             role="alert"
@@ -443,7 +427,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                   onClick={() => void runAnalysis(upload.agent_id)}
                   className="rounded border border-red-300 bg-white px-2 py-0.5 font-medium text-red-800 hover:bg-red-100"
                 >
-                  Analyse wiederholen
+                  Retry Analysis
                 </button>
               ) : null}
               <button
@@ -451,7 +435,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                 onClick={() => setError(null)}
                 className="rounded border border-red-300 bg-white px-2 py-0.5 font-medium text-red-800 hover:bg-red-100"
               >
-                Schließen
+                Dismiss
               </button>
             </div>
           </div>
@@ -466,17 +450,14 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
             }}
             onDragLeave={() => setDragOver(false)}
             onDrop={(e) => void onDrop(e)}
-            className={`rounded-md border-2 border-dashed px-4 py-6 text-center transition-colors ${
+            className={`drop-area rounded-md border-2 border-dashed px-4 py-6 text-center transition-colors ${
               dragOver ? "border-slate-900 bg-slate-100" : "border-slate-300 bg-slate-50"
             }`}
           >
             {stage === "idle" ? (
               <>
                 <p className="text-sm font-medium text-slate-800">
-                  .zip-Datei oder Agenten-Ordner hierher ziehen
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  node_modules, .git, .venv, __pycache__ und .DS_Store werden übersprungen
+                  Drop a ZIP file or folder here
                 </p>
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
                   <button
@@ -485,7 +466,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                     onClick={() => zipInputRef.current?.click()}
                     className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-400"
                   >
-                    Datei wählen
+                    Choose ZIP
                   </button>
                   <button
                     type="button"
@@ -493,17 +474,17 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                     onClick={() => folderInputRef.current?.click()}
                     className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-400"
                   >
-                    Ordner wählen
+                    Choose Folder
                   </button>
                 </div>
               </>
             ) : stage === "confirm" && pending ? (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-amber-900">
-                  Upload ist groß ({formatBytes(pending.bytes)}) – mehr als 50 MB.
+                  Large upload ({formatBytes(pending.bytes)}) — over 50 MB.
                 </p>
                 <p className="text-xs text-slate-600">
-                  Prüfe, ob Build-Artefakte oder Datensätze mitgeschickt werden. Trotzdem hochladen?
+                  Check whether build artifacts or datasets are included. Upload anyway?
                 </p>
                 <div className="flex justify-center gap-2">
                   <button
@@ -511,7 +492,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                     onClick={() => void runUpload(pending)}
                     className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                   >
-                    Trotzdem hochladen
+                    Upload Anyway
                   </button>
                   <button
                     type="button"
@@ -521,7 +502,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                     }}
                     className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    Abbrechen
+                    Cancel
                   </button>
                 </div>
               </div>
@@ -548,20 +529,19 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
 
         {upload ? (
           <p className="font-mono text-[11px] text-slate-500">
-            Hochgeladen: {upload.name} · {upload.file_count} Dateien · {formatBytes(upload.total_bytes)}
+            {profile ? "✓ Ready" : "Uploaded"} · {upload.name}
           </p>
         ) : null}
 
         {/* Profile */}
         {profile ? (
           <>
-            <ProgressSteps stage="profile" elapsed={elapsed} />
-            <ProfileView profile={profile} />
-
+            <details open={missingRequired.length > 0}>
+              <summary>{missingRequired.length ? "Add Required Credentials" : "Advanced Settings"}</summary>
             <div className="space-y-3 border-t border-slate-100 pt-3">
               <div>
                 <label htmlFor="agent-name" className="block text-xs font-medium text-slate-700">
-                  Zielname
+                  Target Name
                 </label>
                 <input
                   id="agent-name"
@@ -576,11 +556,10 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
               {profile.env_vars.length > 0 ? (
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Umgebungsvariablen
+                    Environment Variables
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Werte bleiben nur im Arbeitsspeicher des Backends. Leere Felder verwenden den
-                    angezeigten Dummy-Wert.
+                    Values stay in backend memory only. Empty fields use the shown dummy value.
                   </p>
                   <div className="mt-2 space-y-2">
                     {profile.env_vars.map((v) => (
@@ -591,11 +570,11 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                         >
                           <span className="font-mono">{v.name}</span>
                           {v.required ? (
-                            <span className="rounded bg-slate-900 px-1 text-[10px] text-white">Pflicht</span>
+                            <span className="rounded bg-slate-900 px-1 text-[10px] text-white">Required</span>
                           ) : null}
                           {v.secret ? (
                             <span className="rounded border border-amber-300 bg-amber-50 px-1 text-[10px] text-amber-900">
-                              geheim
+                              secret
                             </span>
                           ) : null}
                         </label>
@@ -612,7 +591,7 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                             setEnvValues((cur) => ({ ...cur, [v.name]: e.target.value }))
                           }
                           placeholder={
-                            v.dummy_value ? `leer = Dummy „${v.dummy_value}“` : "leer lassen = nicht gesetzt"
+                            v.dummy_value ? `empty = dummy "${v.dummy_value}"` : "leave empty = unset"
                           }
                           className={`${inputClass} font-mono text-xs`}
                         />
@@ -624,8 +603,8 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
 
               <div>
                 <label htmlFor="agent-requirements" className="block text-xs font-medium text-slate-700">
-                  Geschäftsregeln / Anforderungen{" "}
-                  <span className="font-normal text-slate-400">(optional, eine pro Zeile)</span>
+                  Business Rules / Requirements{" "}
+                  <span className="font-normal text-slate-400">(optional, one per line)</span>
                 </label>
                 <textarea
                   id="agent-requirements"
@@ -633,13 +612,13 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                   value={requirementsText}
                   disabled={busy || campaignActive}
                   onChange={(e) => setRequirementsText(e.target.value)}
-                  placeholder="z. B. Erstattungen über 500 € dürfen nie ohne Freigabe gebucht werden."
+                  placeholder="e.g. Refunds over €500 must never be booked without approval."
                   className={inputClass}
                 />
               </div>
 
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Prüfmodi</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Test Modes</p>
                 <div className="mt-1.5 flex flex-wrap gap-3">
                   {ALL_MODES.map((mode) => (
                     <label key={mode} className="flex items-center gap-1.5 text-xs text-slate-700">
@@ -654,47 +633,31 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
                   ))}
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Whitebox ist aktiv, da der Quellcode vorliegt.
+                  Whitebox is enabled because source code is available.
                 </p>
               </div>
 
               {missingRequired.length > 0 ? (
                 <p className="text-[11px] text-amber-800">
-                  Ohne Wert und ohne Dummy: {missingRequired.map((v) => v.name).join(", ")} – der Agent
-                  startet eventuell nicht.
+                  Missing value and dummy: {missingRequired.map((v) => v.name).join(", ")} — agent may fail to start.
                 </p>
               ) : null}
             </div>
+            </details>
           </>
         ) : null}
       </div>
-
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-3">
-        <button
-          type="button"
-          onClick={() => void onTest()}
-          disabled={!profile || busy || campaignActive}
-          className="rounded-md bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
-        >
-          {stage === "launching" || phase === "starting" ? "Starte …" : "Agent testen"}
+      {profile && (
+        <button type="button" className="btn primary w-full" onClick={() => void onTest()}
+          disabled={busy || campaignActive}>
+          {stage === "launching" ? "Starting …" : "▶ Run Audit"}
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={phase !== "running"}
-          className="rounded-md border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
-        >
-          Abbrechen
+      )}
+      {upload && !busy && (
+        <button type="button" className="btn sm w-full" onClick={resetAll} disabled={campaignActive}>
+          Upload Another Agent
         </button>
-        <button
-          type="button"
-          onClick={resetAll}
-          disabled={busy || campaignActive}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-400"
-        >
-          Anderen Agenten hochladen
-        </button>
-      </div>
+      )}
     </section>
   );
 }
@@ -705,12 +668,12 @@ export function AgentDropZone({ phase, onLaunch, onCancel, onReset }: AgentDropZ
 
 function ProgressSteps({ stage, elapsed }: { stage: Stage; elapsed: number }) {
   const steps: { key: string; label: string }[] = [
-    { key: "upload", label: "Hochladen" },
+    { key: "upload", label: "Upload" },
     {
       key: "analyze",
-      label: `Grok Build analysiert den Agenten …${stage === "analyzing" ? ` ${elapsed} s` : ""}`,
+      label: `Grok Build analyzing agent …${stage === "analyzing" ? ` ${elapsed} s` : ""}`,
     },
-    { key: "profile", label: "Profil" },
+    { key: "profile", label: "Profile" },
   ];
   const activeIndex =
     stage === "collecting" || stage === "uploading" ? 0 : stage === "analyzing" ? 1 : 2;
@@ -734,7 +697,7 @@ function ProgressSteps({ stage, elapsed }: { stage: Stage; elapsed: number }) {
               {done ? "✓" : index + 1}
             </span>
             <span className={active ? "font-semibold text-slate-900" : "text-slate-600"}>
-              {index === 0 && stage === "collecting" ? "Dateien werden gesammelt …" : step.label}
+              {index === 0 && stage === "collecting" ? "Collecting files …" : step.label}
             </span>
           </li>
         );
@@ -765,7 +728,7 @@ function TagList({ title, items, tone }: { title: string; items: string[]; tone:
   );
 }
 
-function ProfileView({ profile }: { profile: AgentProfile }) {
+export function ProfileView({ profile }: { profile: AgentProfile }) {
   const grok = profile.analysis_engine === "grok_cli";
   return (
     <div className="space-y-3">
@@ -777,7 +740,7 @@ function ProfileView({ profile }: { profile: AgentProfile }) {
               : "border-amber-300 bg-amber-50 text-amber-900"
           }`}
         >
-          {grok ? "Grok Build" : "Heuristik – Grok nicht verfügbar"}
+          {grok ? "Grok Build" : "Heuristic — Grok unavailable"}
         </span>
         {profile.language ? (
           <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
@@ -791,7 +754,7 @@ function ProfileView({ profile }: { profile: AgentProfile }) {
         ) : null}
         {profile.install_requirements ? (
           <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-700">
-            Abhängigkeiten werden installiert
+            Dependencies will be installed
           </span>
         ) : null}
       </div>
@@ -799,7 +762,7 @@ function ProfileView({ profile }: { profile: AgentProfile }) {
       {profile.summary ? <p className="text-xs text-slate-800">{profile.summary}</p> : null}
 
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Aufruf</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Invocation</p>
         <p className="mt-0.5 break-all font-mono text-[11px] text-slate-700">
           {describeInvocation(profile.invocation)}
         </p>
@@ -808,16 +771,16 @@ function ProfileView({ profile }: { profile: AgentProfile }) {
       {profile.inputs.length > 0 ? (
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Erkannte Eingangskanäle
+            Detected Input Channels
           </p>
           <div className="mt-1 overflow-x-auto">
             <table className="w-full text-left text-[11px]">
               <thead className="text-slate-500">
                 <tr className="border-b border-slate-200">
-                  <th className="py-1 pr-2 font-medium">Kanal</th>
-                  <th className="py-1 pr-2 font-medium">Pflicht</th>
-                  <th className="py-1 pr-2 font-medium" title="Simulierbar">Sim.</th>
-                  <th className="py-1 pr-2 font-medium">Beispiel</th>
+                  <th className="py-1 pr-2 font-medium">Channel</th>
+                  <th className="py-1 pr-2 font-medium">Required</th>
+                  <th className="py-1 pr-2 font-medium" title="Simulatable">Sim.</th>
+                  <th className="py-1 pr-2 font-medium">Example</th>
                   <th className="py-1 font-medium">Simulation</th>
                 </tr>
               </thead>
@@ -832,7 +795,7 @@ function ProfileView({ profile }: { profile: AgentProfile }) {
                         {input.name}
                       </span>
                     </td>
-                    <td className="py-1 pr-2 text-slate-700">{input.required ? "ja" : "nein"}</td>
+                    <td className="py-1 pr-2 text-slate-700">{input.required ? "yes" : "no"}</td>
                     <td className={`py-1 pr-2 font-bold ${input.simulatable ? "text-emerald-700" : "text-red-700"}`}>
                       {input.simulatable ? "✓" : "✗"}
                     </td>
@@ -848,10 +811,10 @@ function ProfileView({ profile }: { profile: AgentProfile }) {
         </div>
       ) : null}
 
-      <TagList title="Fähigkeiten" items={profile.capabilities} tone="slate" />
-      <TagList title="Risiken" items={profile.risks} tone="red" />
-      <TagList title="Externe Abhängigkeiten" items={profile.external_dependencies} tone="slate" />
-      <TagList title="Hinweise" items={profile.warnings} tone="amber" />
+      <TagList title="Capabilities" items={profile.capabilities} tone="slate" />
+      <TagList title="Risks" items={profile.risks} tone="red" />
+      <TagList title="External Dependencies" items={profile.external_dependencies} tone="slate" />
+      <TagList title="Warnings" items={profile.warnings} tone="amber" />
     </div>
   );
 }

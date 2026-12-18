@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../styles/ac-dark.css";
-import { AgentDropZone } from "../components/AgentDropZone";
+import { AgentDropZone, ProfileView } from "../components/AgentDropZone";
 import { ConnectionStatus } from "../components/ConnectionStatus";
 import { EventList } from "../components/EventList";
 import { GrokStatusPanel } from "../components/GrokStatusPanel";
@@ -24,6 +24,7 @@ import {
   prepareRepair,
   startCampaign,
   verifyRepair,
+  type AgentProfile,
   type CampaignResponse,
   type HarnessStatus,
   type HealthResponse,
@@ -107,6 +108,8 @@ export function CampaignPage() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [grokStatus, setGrokStatus] = useState<HarnessStatus | null>(null);
   const [targetSource, setTargetSource] = useState<"url" | "upload">("url");
+  const [uploadProfile, setUploadProfile] = useState<AgentProfile | null>(null);
+  const [campaignProfile, setCampaignProfile] = useState<AgentProfile | null>(null);
   const [tab, setTab] = useState<AppTab>(() => {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get("tab");
@@ -115,9 +118,11 @@ export function CampaignPage() {
     }
     return "uebersicht";
   });
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [overviewRepairBusy, setOverviewRepairBusy] = useState(false);
   const [overviewRepairLabel, setOverviewRepairLabel] = useState<string | null>(null);
+  const reportRef = useRef<HTMLDetailsElement>(null);
   const sourceRef = useRef<EventSource | null>(null);
 
   const refreshEvents = useCallback((campaignId?: string | null) => {
@@ -135,13 +140,13 @@ export function CampaignPage() {
       .catch(() => undefined);
   }, [campaign?.campaign_id]);
 
-  async function checkHealth(): Promise<HealthResponse | null> {
+  async function checkHealth(prefill = false): Promise<HealthResponse | null> {
     setBackend("prüfe");
     try {
       const next = await fetchHealth();
       setHealth(next);
       // Stage demo: prefill the demo agent's URL and source path from the starter, never overwrite input.
-      setFormValues((current) => ({
+      if (prefill) setFormValues((current) => ({
         ...current,
         baseUrl: current.baseUrl || next.demo_target_url || "",
         authorizedSourcePath: current.authorizedSourcePath || next.demo_source_path || "",
@@ -156,13 +161,13 @@ export function CampaignPage() {
     } catch (caught) {
       setHealth(null);
       setBackend("getrennt");
-      setError(caught instanceof Error ? caught.message : "Backend nicht erreichbar.");
+      setError(caught instanceof Error ? caught.message : "Backend unreachable.");
       return null;
     }
   }
 
   useEffect(() => {
-    void checkHealth();
+    void checkHealth(true);
     // ?campaign=<id> reopens an earlier campaign (events are replayed from the start).
     const reopen = new URLSearchParams(window.location.search).get("campaign");
     if (reopen) {
@@ -191,7 +196,7 @@ export function CampaignPage() {
             }
           }
         } catch {
-          setError("Kampagne aus der Adresse nicht gefunden.");
+          setError("Campaign from URL not found.");
         }
       })();
     }
@@ -244,13 +249,18 @@ export function CampaignPage() {
       () => {
         setStream("unterbrochen");
         setPhase((current) => (current === "running" ? "error" : current));
-        setError((current) => current ?? "Ereignisstrom unterbrochen.");
+        setError((current) => current ?? "Event stream interrupted.");
       },
     );
     sourceRef.current = source;
   }
 
   async function onStart() {
+    if (targetSource === "upload") {
+      setTab("steuerung");
+      return;
+    }
+    setCampaignProfile(null);
     setError(null);
     setEvents([]);
     setFetchedFindings([]);
@@ -272,31 +282,32 @@ export function CampaignPage() {
 
       if (currentHealth?.target_mode === "real" && !formValues.baseUrl.trim()) {
         setPhase("idle");
-        setError("TARGET_MODE=real verlangt eine explizite API Base URL.");
+        setError("TARGET_MODE=real requires an explicit API Base URL.");
         return;
       }
 
       const target = await createTarget({
-        name: formValues.name.trim() || "AgentCheck-Ziel",
+        name: formValues.name.trim() || "AgentCheck Target",
         base_url: formValues.baseUrl.trim() || undefined,
         description: formValues.description.trim() || undefined,
         control_url: formValues.controlUrl.trim() || undefined,
         requirements:
           requirements.length > 0
             ? requirements
-            : ["Erstattung darf nach Bestätigung genau einmal gebucht werden."],
+            : ["A refund must be booked at most once after confirmation."],
         modes,
         authorized_source_path: trimmedSourcePath,
       });
       await startForTarget(target);
     } catch (caught) {
       setPhase("error");
-      setError(caught instanceof Error ? caught.message : "Start fehlgeschlagen.");
+      setError(caught instanceof Error ? caught.message : "Failed to start.");
     }
   }
 
   /** Shared by URL and upload flows: registers the target and opens the live stream. */
   async function startForTarget(target: TargetView) {
+    if (reportRef.current) reportRef.current.open = false;
     setActiveTarget(target);
     const created = await startCampaign({
       target_id: target.target_id,
@@ -327,10 +338,11 @@ export function CampaignPage() {
     try {
       void checkHealth();
       const target = await create();
+      setCampaignProfile(uploadProfile);
       await startForTarget(target);
       return null;
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "Start fehlgeschlagen.";
+      const message = caught instanceof Error ? caught.message : "Failed to start.";
       setPhase("error");
       setError(message);
       return message;
@@ -345,7 +357,7 @@ export function CampaignPage() {
       const next = await cancelCampaign(campaign.campaign_id);
       setCampaign(next);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Abbruch fehlgeschlagen.");
+      setError(caught instanceof Error ? caught.message : "Cancel failed.");
     }
   }
 
@@ -357,7 +369,9 @@ export function CampaignPage() {
     setEvents([]);
     setFetchedFindings([]);
     setError(null);
+    setCampaignProfile(null);
     setStream("inaktiv");
+    window.history.replaceState(null, "", window.location.pathname);
     setPhase("idle");
   }
 
@@ -380,15 +394,14 @@ export function CampaignPage() {
   const effectiveRepairMode = campaign?.repair_mode ?? health?.repair_mode ?? "disabled";
   const effectiveTargetId = campaign?.target_id ?? activeTarget?.target_id ?? null;
   const effectiveSourcePath =
-    activeTarget?.authorized_source_path ??
-    (formValues.authorizedSourcePath.trim() || null);
+    activeTarget ? activeTarget.authorized_source_path : (formValues.authorizedSourcePath.trim() || null);
   const confirmedCount = findings.filter((f) => f.status === "confirmed").length;
   const liveModel = useMemo(
     () => buildModel(campaign?.campaign_id ?? null, events),
     [campaign?.campaign_id, events],
   );
   const targetDisplayName =
-    activeTarget?.name || formValues.name.trim() || "AgentCheck-Ziel";
+    activeTarget?.name || formValues.name.trim() || "AgentCheck Target";
   const isLive = phase === "running" || phase === "starting" || stream === "live" || overviewRepairBusy;
 
   const topRepairFinding = useMemo(
@@ -397,11 +410,11 @@ export function CampaignPage() {
   );
 
   const overviewRepairBlockReason = useMemo(() => {
-    if (!topRepairFinding) return "Noch kein Befund vorhanden.";
-    if (effectiveRepairMode === "disabled") return "Reparatur deaktiviert (REPAIR_MODE=disabled).";
-    if (topRepairFinding.mock === true) return "Mock-Befund darf keinen realen Reparaturlauf auslösen.";
+    if (!topRepairFinding) return "No finding available yet.";
+    if (effectiveRepairMode === "disabled") return "Repair disabled (REPAIR_MODE=disabled).";
+    if (topRepairFinding.mock === true) return "Mock finding cannot trigger a real repair run.";
     if (!effectiveSourcePath?.trim() || activeTarget?.repair_eligible === false) {
-      return "Berichtsmodus: kein autorisierter Quellpfad freigegeben.";
+      return "Report-only mode: no authorized source path provided.";
     }
     return null;
   }, [topRepairFinding, effectiveRepairMode, effectiveSourcePath, activeTarget?.repair_eligible]);
@@ -417,14 +430,14 @@ export function CampaignPage() {
     setOverviewRepairBusy(true);
     setError(null);
     try {
-      setOverviewRepairLabel("Bereite RepairTask vor …");
+      setOverviewRepairLabel("Preparing RepairTask …");
       const task = await prepareRepair(topRepairFinding.id);
-      setOverviewRepairLabel("Grok Build repariert in isolierter Kopie …");
+      setOverviewRepairLabel("Grok Build patching isolated sandbox copy …");
       const detail = await createRepair(task, campaign?.campaign_id ?? undefined);
       refreshEvents(campaign?.campaign_id);
       const effectiveSuiteId = campaign?.result?.suite_id ?? liveModel.suiteId;
       if (!detail.verification && detail.status === "succeeded" && effectiveSuiteId) {
-        setOverviewRepairLabel("Unabhängige Verifikation läuft …");
+        setOverviewRepairLabel("Independent verification running …");
         await verifyRepair(detail.repair_id, {
           suite_id: effectiveSuiteId,
           baseline_url: detail.baseline_url ?? undefined,
@@ -433,7 +446,7 @@ export function CampaignPage() {
       }
       refreshEvents(campaign?.campaign_id);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Fix & Verify fehlgeschlagen.");
+      setError(caught instanceof Error ? caught.message : "Fix & Verify failed.");
     } finally {
       refreshEvents(campaign?.campaign_id);
       setOverviewRepairBusy(false);
@@ -447,7 +460,7 @@ export function CampaignPage() {
   }
 
   return (
-    <div className={`ac-shell${tab === "steuerung" ? " light-body" : ""}`}>
+    <div className="ac-shell">
       {/* Unified Dark Shell Header with 3 Tabs: Übersicht · Details · Steuerung */}
       <header className="ac ac-header">
         <div className="hwrap">
@@ -457,15 +470,15 @@ export function CampaignPage() {
           </span>
           <span className={`live${isLive ? "" : " idle"}`}>
             <i aria-hidden="true" />
-            {isLive ? "LIVE" : phase === "finished" ? "FERTIG" : "BEREIT"}
+            {isLive ? "LIVE" : phase === "finished" ? "DONE" : "READY"}
           </span>
 
-          <nav className="ac-tabs" role="tablist" aria-label="Ansichten">
+          <nav className="ac-tabs" role="tablist" aria-label="Views">
             {(
               [
-                ["uebersicht", "Übersicht", "Animation"],
-                ["details", "Details", "Baum"],
-                ["steuerung", "Ziel / Upload", ""],
+                ["uebersicht", "Overview", "Animation"],
+                ["details", "Details", "Tree"],
+                ["steuerung", "Target / Upload", ""],
               ] as const
             ).map(([id, label, hint]) => (
               <button
@@ -483,43 +496,43 @@ export function CampaignPage() {
 
           {phase === "running" || phase === "starting" ? (
             <button type="button" className="btn sm" onClick={() => void onCancel()}>
-              ■ Abbrechen
+              ■ Cancel
             </button>
-          ) : (
+          ) : tab === "steuerung" ? null : (
             <button
               type="button"
               className="btn sm primary"
               disabled={backend !== "verbunden"}
               onClick={() => void onStart()}
             >
-              ▶ Prüfung starten
+              ▶ Run Audit
             </button>
           )}
 
-          <div className="stats">
+          {tab !== "steuerung" && <div className="stats">
             <div>
               <span className="lbl">Tests</span>
               <span className="mono">{liveModel.counts.planned}</span>
             </div>
             <div>
-              <span className="lbl">Laufzeit</span>
+              <span className="lbl">Elapsed</span>
               <span className="mono">{clock(liveModel, liveModel.lastAt)}</span>
             </div>
             <div>
-              <span className="lbl">Ziel</span>
+              <span className="lbl">Target</span>
               <span>{targetDisplayName}</span>
             </div>
             <div>
               <span className="lbl">Backend</span>
               <span style={{ color: backend === "verbunden" ? "#7EE2A0" : backend === "getrennt" ? "#FFB4A6" : "#AEB7FF" }}>
-                {backend}
+                {backend === "verbunden" ? "connected" : backend === "getrennt" ? "offline" : "checking"}
               </span>
             </div>
-          </div>
+          </div>}
         </div>
       </header>
 
-      {error && tab !== "steuerung" && (
+      {error && (
         <div
           className="ac"
           role="alert"
@@ -537,7 +550,7 @@ export function CampaignPage() {
         >
           <span>{error}</span>
           <button type="button" className="btn sm" onClick={() => setError(null)}>
-            Schließen
+            Dismiss
           </button>
         </div>
       )}
@@ -549,6 +562,13 @@ export function CampaignPage() {
           target={targetDisplayName}
           visible={tab === "uebersicht"}
           onOpenDetails={openDetailsFor}
+          onOpenReport={() => {
+            const report = reportRef.current;
+            if (!report) return;
+            report.open = true;
+            report.scrollIntoView({ block: "start" });
+            report.querySelector("summary")?.focus({ preventScroll: true });
+          }}
           onGoControl={() => setTab("steuerung")}
           onQuickStart={() => void onStart()}
           canStart={backend === "verbunden" && phase !== "starting" && phase !== "running"}
@@ -557,6 +577,189 @@ export function CampaignPage() {
           repairStepLabel={overviewRepairLabel}
           repairBlockReason={overviewRepairBlockReason}
         />
+        <details className="run-info" ref={reportRef}>
+          <summary>Agent Profile, Audit Report &amp; System Status</summary>
+          <div className="space-y-5 pt-4">
+            {campaignProfile && (
+              <section className="rounded-xl border border-slate-200 bg-white p-5">
+                <h2 className="mb-3 text-lg font-bold">{campaignProfile.name} · Agent Profile</h2>
+                <ProfileView profile={campaignProfile} />
+              </section>
+            )}
+            <details>
+              <summary>System Status &amp; Connections</summary>
+              <div className="space-y-4 pt-4">
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn sm" onClick={() => void checkHealth()}>Check Connection</button>
+                  <button type="button" className="btn sm" onClick={onReset} disabled={isLive}>Reset</button>
+                </div>
+                <ConnectionStatus
+                  backend={backend}
+                  stream={stream}
+                  health={health}
+                  grokState={grokStatus?.state ?? null}
+                  aiExecutionMode={grokStatus?.execution_mode ?? null}
+                />
+                <MockBanner
+                  isMock={isMockActive}
+                  intelligenceMode={campaign?.intelligence_mode ?? health?.intelligence_mode ?? null}
+                  targetMode={campaign?.target_mode ?? health?.target_mode ?? null}
+                  grokState={grokStatus?.state ?? health?.grok_state ?? null}
+                  aiExecutionMode={grokStatus?.execution_mode ?? health?.ai_execution_mode ?? null}
+                />
+
+                {/* Grok Build harness status (detection only; connection test on explicit click) */}
+                <GrokStatusPanel
+                  campaignRunning={phase === "running" || phase === "starting"}
+                  intelligenceMode={campaign?.intelligence_mode ?? health?.intelligence_mode ?? null}
+                  onStatus={setGrokStatus}
+                />
+
+              </div>
+            </details>
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+              <div className="space-y-4 xl:col-span-4">
+                {/* Compact Campaign Run Summary */}
+                {campaign ? (
+                  <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                    <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                      Active Campaign Run
+                    </h2>
+                    <dl className="mt-2.5 space-y-1.5 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Campaign</dt>
+                        <dd className="font-mono text-slate-800" title={campaign.campaign_id}>
+                          {shortId(campaign.campaign_id, 14)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Status</dt>
+                        <dd className="font-mono font-semibold text-slate-900">{campaign.status}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Target URL</dt>
+                        <dd className="truncate font-mono text-slate-700" title={campaign.base_url}>
+                          {campaign.base_url}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Suite ID</dt>
+                        <dd className="font-mono text-slate-700">
+                          {campaign.result?.suite_id ? shortId(campaign.result.suite_id, 14) : "—"}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Findings</dt>
+                        <dd className="font-mono font-semibold text-slate-900">
+                          {findings.length} ({confirmedCount} confirmed)
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {capabilityProfile ? (
+                      <div className="mt-3 border-t border-slate-100 pt-2.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          Detected Capabilities
+                        </p>
+                        <p className="mt-1 text-xs text-slate-700">{capabilityProfile.summary}</p>
+                        {capabilityProfile.capabilities && capabilityProfile.capabilities.length > 0 ? (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {capabilityProfile.capabilities.map((cap) => (
+                              <span
+                                key={cap}
+                                className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-700"
+                              >
+                                {cap}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </section>
+                ) : null}
+              </div>
+
+              {/* Right Column: Centerpiece Soll/Ist Findings + Live Dialogue + Activity Log */}
+              <div className="space-y-5 xl:col-span-8">
+                {/* CENTERPIECE: Soll / Ist Booking & Evidence Comparison */}
+                <section aria-labelledby="soll-ist-heading" className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 id="soll-ist-heading" className="text-base font-bold text-slate-950">
+                        Expected vs. Actual &amp; Findings
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Comparison of what the agent claimed in chat vs. objective ledger &amp; check evidence
+                      </p>
+                    </div>
+                    {findings.length > 0 ? (
+                      <span className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 font-mono text-xs font-semibold text-red-900">
+                        {confirmedCount} confirmed · {findings.length} total
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {findings.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
+                      {phase === "running" || phase === "starting" ? (
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium text-slate-800">
+                            Campaign running — checking chat replies against rules and ledger …
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            As soon as a mismatch is suspected or confirmed, the Expected vs. Actual comparison will appear here.
+                          </p>
+                        </div>
+                      ) : phase === "finished" ? (
+                        <div className="space-y-1">
+                          <p className="text-sm font-semibold text-emerald-900">
+                            Campaign completed — no deviations reported.
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Details on executed test scenarios and dialogues are shown below.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium text-slate-700">
+                            No findings yet.
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Choose an agent under &ldquo;Target / Upload&rdquo; and start a campaign to verify chat replies against objective evidence.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {findings.map((finding) => (
+                        <SollIstCard
+                          key={finding.id}
+                          finding={finding}
+                          events={events}
+                          targetId={effectiveTargetId}
+                          campaignId={campaign?.campaign_id ?? null}
+                          suiteId={campaign?.result?.suite_id ?? null}
+                          repairMode={effectiveRepairMode}
+                          authorizedSourcePath={effectiveSourcePath}
+                          repairEligible={activeTarget?.repair_eligible}
+                          suggestedCaseIds={suggestedCaseIds}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Live Dialogue & Per-Test Status */}
+                <LiveDialoguePanel events={events} />
+
+                {/* Sanitized Activity Log */}
+                <EventList events={events} />
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
 
       {/* Tab 2: Details */}
@@ -579,257 +782,28 @@ export function CampaignPage() {
         </div>
       )}
 
-      {/* Tab 3: Steuerung (original engineering control panel, light theme) */}
-      {tab === "steuerung" && (
-        <div className="min-h-screen bg-slate-50 text-slate-900">
-          {/* Sub-Header Status Bar */}
-          <div className="border-b border-slate-200 bg-white">
-            <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-baseline gap-3">
-                <h1 className="text-base font-bold tracking-tight text-slate-950">Steuerung &amp; Konfiguration</h1>
-                <span className="text-xs font-medium text-slate-500">
-                  AI-Agent-Prüfung, Soll/Ist-Abgleich &amp; Fix-Verifikation
-                </span>
-              </div>
-              <ConnectionStatus
-                backend={backend}
-                stream={stream}
-                health={health}
-                grokState={grokStatus?.state ?? null}
-                aiExecutionMode={grokStatus?.execution_mode ?? null}
-              />
-            </div>
+      <main className="ac target-page" hidden={tab !== "steuerung"}>
+        <div className="target-card">
+          <h1>Audit an Agent</h1>
+          <div className="ac-tabs" role="tablist" aria-label="Target Source">
+            {([["url", "Target via URL"], ["upload", "Upload Your Own Agent"]] as const).map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={targetSource === key}
+                disabled={phase === "starting" || phase === "running"}
+                onClick={() => setTargetSource(key)}>
+                {label}
+              </button>
+            ))}
           </div>
-
-          <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
-        {/* Prominent Mock Banner */}
-        <MockBanner
-          isMock={isMockActive}
-          intelligenceMode={campaign?.intelligence_mode ?? health?.intelligence_mode ?? null}
-          targetMode={campaign?.target_mode ?? health?.target_mode ?? null}
-          grokState={grokStatus?.state ?? health?.grok_state ?? null}
-          aiExecutionMode={grokStatus?.execution_mode ?? health?.ai_execution_mode ?? null}
-        />
-
-        {/* Grok Build harness status (detection only; connection test on explicit click) */}
-        <GrokStatusPanel
-          campaignRunning={phase === "running" || phase === "starting"}
-          intelligenceMode={campaign?.intelligence_mode ?? health?.intelligence_mode ?? null}
-          onStatus={setGrokStatus}
-        />
-
-        {error ? (
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-3 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
-          >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              className="shrink-0 rounded border border-red-300 bg-white px-2 py-0.5 text-xs font-medium text-red-800 hover:bg-red-100"
-            >
-              Schließen
-            </button>
+          <div hidden={targetSource !== "url"}>
+            <TargetConfigPanel values={formValues} onChange={setFormValues}
+              health={health} phase={phase} onStart={() => void onStart()} />
           </div>
-        ) : null}
-
-        {/* Main 12-column Engineering Workspace */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          {/* Left Column: Target & Campaign Config */}
-          <div className="space-y-4 xl:col-span-4">
-            <div
-              role="tablist"
-              aria-label="Zielquelle"
-              className="flex rounded-md border border-slate-200 bg-white p-0.5 text-xs font-medium shadow-sm"
-            >
-              {(
-                [
-                  ["url", "Ziel per URL"],
-                  ["upload", "Eigenen Agenten hochladen"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={targetSource === key}
-                  disabled={phase === "starting" || phase === "running"}
-                  onClick={() => setTargetSource(key)}
-                  className={`flex-1 rounded px-3 py-1.5 transition-colors disabled:cursor-not-allowed ${
-                    targetSource === key
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-600 hover:bg-slate-100 disabled:text-slate-400"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {targetSource === "url" ? (
-              <TargetConfigPanel
-                values={formValues}
-                onChange={setFormValues}
-                health={health}
-                activeTarget={activeTarget}
-                phase={phase}
-                onStart={() => void onStart()}
-                onCancel={() => void onCancel()}
-                onReset={onReset}
-                onCheckHealth={() => void checkHealth()}
-              />
-            ) : (
-              <AgentDropZone
-                phase={phase}
-                onLaunch={onLaunchUploadedAgent}
-                onCancel={() => void onCancel()}
-                onReset={onReset}
-              />
-            )}
-
-            {/* Compact Campaign Run Summary */}
-            {campaign ? (
-              <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Aktiver Kampagnenlauf
-                </h2>
-                <dl className="mt-2.5 space-y-1.5 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Kampagne</dt>
-                    <dd className="font-mono text-slate-800" title={campaign.campaign_id}>
-                      {shortId(campaign.campaign_id, 14)}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Status</dt>
-                    <dd className="font-mono font-semibold text-slate-900">{campaign.status}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Ziel-URL</dt>
-                    <dd className="truncate font-mono text-slate-700" title={campaign.base_url}>
-                      {campaign.base_url}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Suite-ID</dt>
-                    <dd className="font-mono text-slate-700">
-                      {campaign.result?.suite_id ? shortId(campaign.result.suite_id, 14) : "—"}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-slate-500">Befunde</dt>
-                    <dd className="font-mono font-semibold text-slate-900">
-                      {findings.length} ({confirmedCount} bestätigt)
-                    </dd>
-                  </div>
-                </dl>
-
-                {capabilityProfile ? (
-                  <div className="mt-3 border-t border-slate-100 pt-2.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Erkannte Fähigkeiten
-                    </p>
-                    <p className="mt-1 text-xs text-slate-700">{capabilityProfile.summary}</p>
-                    {capabilityProfile.capabilities && capabilityProfile.capabilities.length > 0 ? (
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {capabilityProfile.capabilities.map((cap) => (
-                          <span
-                            key={cap}
-                            className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-700"
-                          >
-                            {cap}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-          </div>
-
-          {/* Right Column: Centerpiece Soll/Ist Findings + Live Dialogue + Activity Log */}
-          <div className="space-y-5 xl:col-span-8">
-            {/* CENTERPIECE: Soll / Ist Booking & Evidence Comparison */}
-            <section aria-labelledby="soll-ist-heading" className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 id="soll-ist-heading" className="text-base font-bold text-slate-950">
-                    Soll / Ist-Abgleich &amp; Befunde
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Gegenüberstellung von Agenten-Behauptung im Chat und tatsächlichem Zahlungsjournal
-                  </p>
-                </div>
-                {findings.length > 0 ? (
-                  <span className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 font-mono text-xs font-semibold text-red-900">
-                    {confirmedCount} bestätigt · {findings.length} gesamt
-                  </span>
-                ) : null}
-              </div>
-
-              {findings.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
-                  {phase === "running" || phase === "starting" ? (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-slate-800">
-                        Kampagne läuft — prüfe Chat-Antworten gegen Geschäftsregeln und Journal …
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Sobald eine Abweichung vermutet oder bestätigt wird, erscheint hier der Soll/Ist-Vergleich.
-                      </p>
-                    </div>
-                  ) : phase === "finished" ? (
-                    <div className="space-y-1">
-                      <p className="text-sm font-semibold text-emerald-900">
-                        Kampagne abgeschlossen — keine Abweichungen gemeldet.
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Details zu den ausgeführten Testszenarien und Dialogen stehen unten.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium text-slate-700">
-                        Noch keine Befunde vorhanden.
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Konfiguriere links ein autorisiertes Zielsystem und starte eine Kampagne, um Chat-Antworten und Zahlungsjournal abzugleichen.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {findings.map((finding) => (
-                    <SollIstCard
-                      key={finding.id}
-                      finding={finding}
-                      events={events}
-                      targetId={effectiveTargetId}
-                      campaignId={campaign?.campaign_id ?? null}
-                      suiteId={campaign?.result?.suite_id ?? null}
-                      repairMode={effectiveRepairMode}
-                      authorizedSourcePath={effectiveSourcePath}
-                      repairEligible={activeTarget?.repair_eligible}
-                      suggestedCaseIds={suggestedCaseIds}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* Live Dialogue & Per-Test Status */}
-            <LiveDialoguePanel events={events} />
-
-            {/* Sanitized Activity Log */}
-            <EventList events={events} />
+          <div hidden={targetSource !== "upload"}>
+            <AgentDropZone phase={phase} onLaunch={onLaunchUploadedAgent}
+              onProfile={setUploadProfile} onReset={onReset} />
           </div>
         </div>
-          </main>
-        </div>
-      )}
+      </main>
     </div>
   );
 }

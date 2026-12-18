@@ -32,7 +32,7 @@ export function DiffViewer({ diffData }: DiffViewerProps) {
 
       {diffData.empty || lines.length === 0 ? (
         <p className="px-3 py-3 text-xs text-amber-800 bg-amber-50">
-          Leerer Diff — es wurden keine Dateiänderungen erzeugt.
+          Empty diff — no file changes were produced.
         </p>
       ) : (
         <div className="max-h-96 overflow-auto bg-slate-950/0 p-0 font-mono text-xs leading-5">

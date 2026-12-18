@@ -20,7 +20,7 @@ export function MockBanner({
   if (isMock === null) {
     return (
       <div className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600">
-        <span>Systemstatus wird geprüft …</span>
+        <span>System status is being checked …</span>
       </div>
     );
   }
@@ -36,7 +36,7 @@ export function MockBanner({
             MOCK
           </span>
           <span className="text-sm font-semibold">
-            ENTWICKLUNGS-MOCKS AKTIV — Simulierte Daten, keine echte Prüfung
+            DEVELOPMENT MOCKS ACTIVE — Simulated data, no real testing
           </span>
         </div>
         <div className="flex items-center gap-2 font-mono text-xs text-amber-900">
@@ -46,7 +46,7 @@ export function MockBanner({
           {grok ? (
             <>
               <span className="text-amber-400">|</span>
-              <span>KI={grok.short}</span>
+              <span>AI={grok.short}</span>
             </>
           ) : null}
         </div>
@@ -62,7 +62,7 @@ export function MockBanner({
       <div className="flex items-center gap-2">
         <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
         <span className="text-xs font-semibold uppercase tracking-wider text-emerald-900">
-          Echtbetrieb aktiv
+          Live mode active
         </span>
         {grok && grok.category !== "real" ? (
           <span
@@ -83,7 +83,7 @@ export function MockBanner({
         {grok ? (
           <>
             <span className="text-emerald-300">|</span>
-            <span>KI={grok.short}</span>
+            <span>AI={grok.short}</span>
           </>
         ) : null}
       </div>

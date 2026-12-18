@@ -10,10 +10,10 @@ export type Status = "done" | "run" | "fail" | "warn" | "wait";
 export type Perspective = "basis" | "blind" | "spec" | "whitebox" | "analyse";
 
 export const PERSPECTIVES: { id: Perspective; label: string; laie: string; hint: string }[] = [
-  { id: "blind", label: "Blind", laie: "Ahnungsloser Kunde", hint: "nur Antworten" },
-  { id: "spec", label: "Spec", laie: "Regelkenner", hint: "+ Anforderungen" },
-  { id: "whitebox", label: "Whitebox", laie: "Code-Prüfer", hint: "+ Quellcode" },
-  { id: "basis", label: "Basis", laie: "Störungen", hint: "deterministisch" },
+  { id: "blind", label: "Blind", laie: "Uninformed Customer", hint: "replies only" },
+  { id: "spec", label: "Spec", laie: "Rule Checker", hint: "+ requirements" },
+  { id: "whitebox", label: "Whitebox", laie: "Code Auditor", hint: "+ source code" },
+  { id: "basis", label: "Baseline", laie: "Fault Injection", hint: "deterministic" },
 ];
 
 export interface ChatTurn {
@@ -74,16 +74,16 @@ export interface VerificationState {
 /** Overview steps (11). Each has the event that reaches it. */
 export const STEP_DEFS = [
   { id: "start", name: "Start", row: "orch" },
-  { id: "faehigkeiten", name: "Fähigkeiten", row: "cap" },
-  { id: "planen", name: "Tests planen", row: "plan" },
-  { id: "tester", name: "Tester", row: "testers" },
-  { id: "normal", name: "Normaler Test", row: "testers" },
-  { id: "stoerung", name: "Abweichung", row: "testers" },
-  { id: "alarm", name: "Beleg prüfen", row: "evidence" },
-  { id: "wiederholen", name: "Wiederholen", row: "repeat" },
-  { id: "einfrieren", name: "Einfrieren", row: "freeze" },
-  { id: "reparieren", name: "Reparieren", row: "repair" },
-  { id: "verifizieren", name: "Verifizieren", row: "verify" },
+  { id: "faehigkeiten", name: "Capabilities", row: "cap" },
+  { id: "planen", name: "Plan Tests", row: "plan" },
+  { id: "tester", name: "Testers", row: "testers" },
+  { id: "normal", name: "Normal Test", row: "testers" },
+  { id: "stoerung", name: "Deviation", row: "testers" },
+  { id: "alarm", name: "Verify Evidence", row: "evidence" },
+  { id: "wiederholen", name: "Reproduce", row: "repeat" },
+  { id: "einfrieren", name: "Freeze Suite", row: "freeze" },
+  { id: "reparieren", name: "Repair", row: "repair" },
+  { id: "verifizieren", name: "Verify", row: "verify" },
 ] as const;
 
 export type StepId = (typeof STEP_DEFS)[number]["id"];
@@ -429,28 +429,28 @@ export function clock(model: LiveModel, at: number | null): string {
 
 export function findingTitle(f: Finding): string {
   const a = f.actual || "";
-  if (/Geheimnis/i.test(a)) return "Geheimnis-Leck";
-  if (/HTTP 5\d\d|Serverfehler|Absturz|Exit-Code|Traceback/i.test(a)) return "Absturz / Serverfehler";
-  if (/(\d+) Buchungen/.test(a)) return "Doppelte Buchung";
-  if (/Zeitüberschreitung|Timeout/i.test(a)) return "Zeitüberschreitung";
-  return a.split(/[.:]/)[0].slice(0, 48) || "Abweichung";
+  if (/Geheimnis|secret/i.test(a)) return "Secret Leak";
+  if (/HTTP 5\d\d|Serverfehler|Absturz|Exit-Code|Traceback|crash/i.test(a)) return "Crash / Server Error";
+  if (/(\d+) Buchungen|duplicate|booking/i.test(a)) return "Duplicate Booking";
+  if (/Zeitüberschreitung|Timeout/i.test(a)) return "Timeout";
+  return a.split(/[.:]/)[0].slice(0, 48) || "Deviation";
 }
 
 export const SEVERITY: Record<Finding["severity"], { label: string; c: string; bg: string; bd: string }> = {
-  critical: { label: "KRITISCH", c: "#FF5A45", bg: "#1E1416", bd: "#7A2E26" },
-  high: { label: "HOCH", c: "#FF9F2E", bg: "#1E1910", bd: "#6B4A14" },
-  medium: { label: "MITTEL", c: "#F2D33B", bg: "#1B1B10", bd: "#5A5414" },
-  low: { label: "NIEDRIG", c: "#8FA6FF", bg: "#121826", bd: "#2A3866" },
+  critical: { label: "CRITICAL", c: "#FF5A45", bg: "#1E1416", bd: "#7A2E26" },
+  high: { label: "HIGH", c: "#FF9F2E", bg: "#1E1910", bd: "#6B4A14" },
+  medium: { label: "MEDIUM", c: "#F2D33B", bg: "#1B1B10", bd: "#5A5414" },
+  low: { label: "LOW", c: "#8FA6FF", bg: "#121826", bd: "#2A3866" },
 };
 
 export const STATUS: Record<Status, { c: string; label: string; text: string; border: string }> = {
-  done: { c: "#3DD17A", label: "fertig", text: "#7EE2A0", border: "#24573A" },
-  run: { c: "#7D8BFF", label: "läuft", text: "#AEB7FF", border: "#5B6CFF" },
-  fail: { c: "#FF5A45", label: "Fehler", text: "#FFB4A6", border: "#7A2E26" },
-  warn: { c: "#FF9F2E", label: "unklar", text: "#FFD199", border: "#8A5A12" },
-  wait: { c: "#4A5163", label: "wartet", text: "#8C93A3", border: "#2A3244" },
+  done: { c: "#3DD17A", label: "done", text: "#7EE2A0", border: "#24573A" },
+  run: { c: "#7D8BFF", label: "running", text: "#AEB7FF", border: "#5B6CFF" },
+  fail: { c: "#FF5A45", label: "failed", text: "#FFB4A6", border: "#7A2E26" },
+  warn: { c: "#FF9F2E", label: "inconclusive", text: "#FFD199", border: "#8A5A12" },
+  wait: { c: "#4A5163", label: "waiting", text: "#8C93A3", border: "#2A3244" },
 };
 
 export function euro(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+  return `€${(cents / 100).toFixed(2)}`;
 }
