@@ -1,4 +1,4 @@
-"""Campaign orchestration. The real runner is not implemented yet."""
+"""Campaign orchestration."""
 
 from intelligence.orchestration.campaign import run_campaign
 
