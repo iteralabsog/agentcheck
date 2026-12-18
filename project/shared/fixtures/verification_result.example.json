@@ -1,0 +1,20 @@
+{
+  "suite_id": "55555555-5555-4555-8555-555555555555",
+  "baseline_url": "http://127.0.0.1:8001",
+  "candidate_url": "http://127.0.0.1:8002",
+  "comparisons": [
+    {
+      "scenario_id": "77777777-7777-4777-8777-777777777777",
+      "baseline_passed": null,
+      "candidate_passed": null,
+      "matched": false,
+      "summary": "[MOCK] Kein echter Vergleich."
+    }
+  ],
+  "regressions": [],
+  "evidence_refs": [
+    "66666666-6666-4666-8666-666666666666"
+  ],
+  "verdict": "inconclusive",
+  "mock": true
+}

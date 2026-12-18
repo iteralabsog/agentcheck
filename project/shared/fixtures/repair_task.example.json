@@ -1,0 +1,9 @@
+{
+  "repair_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "finding_id": "44444444-4444-4444-8444-444444444444",
+  "reproduction": "Beispiel reproduzieren. Keine Secrets.",
+  "expected_behavior": "Das erwartete Verhalten steht im Finding.",
+  "sanitized_evidence": [
+    "[MOCK] Beispielbefund ohne Zugangsdaten."
+  ]
+}

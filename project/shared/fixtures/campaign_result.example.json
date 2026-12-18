@@ -1,0 +1,22 @@
+{
+  "campaign_id": "11111111-1111-4111-8111-111111111111",
+  "suite_id": "55555555-5555-4555-8555-555555555555",
+  "findings": [
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "status": "confirmed",
+      "severity": "low",
+      "expected": "Ein echter Lauf belegt Abweichungen mit Geschäftsdaten.",
+      "actual": "[MOCK] Beispielbefund. Es wurde nichts geprüft und nichts repariert.",
+      "steps": [
+        "[MOCK] Dialogbeispiel ansehen"
+      ],
+      "evidence_refs": [
+        "66666666-6666-4666-8666-666666666666"
+      ],
+      "cause_hypothesis": "[MOCK] Beispielhypothese ohne Beleg.",
+      "mock": true
+    }
+  ],
+  "mock": true
+}

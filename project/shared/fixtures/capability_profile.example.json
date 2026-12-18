@@ -1,0 +1,10 @@
+{
+  "profile_id": "99999999-9999-4999-8999-999999999999",
+  "campaign_id": "11111111-1111-4111-8111-111111111111",
+  "target_id": "22222222-2222-4222-8222-222222222222",
+  "capabilities": [
+    "chat"
+  ],
+  "summary": "Beispielprofil aus der Simulation.",
+  "mock": true
+}

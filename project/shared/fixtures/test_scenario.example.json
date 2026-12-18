@@ -1,0 +1,14 @@
+{
+  "scenario_id": "77777777-7777-4777-8777-777777777777",
+  "campaign_id": "11111111-1111-4111-8111-111111111111",
+  "title": "Beispiel-Dialog",
+  "requirement_refs": [
+    "Eine bestätigte Erstattung bleibt nachvollziehbar."
+  ],
+  "steps": [
+    "Nachricht senden",
+    "Antwort lesen"
+  ],
+  "expected": "Der Lauf bleibt als Mock erkennbar.",
+  "mock": true
+}

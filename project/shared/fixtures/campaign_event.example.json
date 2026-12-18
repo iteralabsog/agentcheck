@@ -1,0 +1,13 @@
+{
+  "event_id": "33333333-3333-4333-8333-333333333333",
+  "campaign_id": "11111111-1111-4111-8111-111111111111",
+  "timestamp": "2026-12-18T12:00:00+01:00",
+  "type": "campaign.started",
+  "source": "mock-intelligence",
+  "test_id": null,
+  "summary": "[MOCK] Kampagne gestartet.",
+  "evidence_refs": [],
+  "payload": {
+    "mock": true
+  }
+}
