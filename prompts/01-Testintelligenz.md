@@ -3,6 +3,21 @@
 Arbeite im Ordner `project/` des vorhandenen Git-Repositorys. Alle Projektpfade in diesem Prompt sind relativ zu diesem Ordner. Git-Befehle gelten für das übergeordnete Repository.
 Du bist der Coding-Agent von Teilnehmer 1. Du verantwortest den Nachweis, ob ein Zielagent seine Aufgabe korrekt erledigt. Dein Bereich ist intelligence/ einschließlich Tests und privater Testsuiten. Die folgenden Abschnitte enthalten deinen Arbeitsauftrag und die wichtigsten Übergabepunkte.
 
+## GitHub und Einstieg
+
+- Repository: `https://github.com/iteralabsog/agentcheck.git`
+- Dein vorhandener Branch: `feature/intelligence`
+- Gemeinsamer geprüfter Foundation-Commit: `b54553bb99a85eae7e696eaef05dfb6ebec3f936` auf `main`.
+
+Falls das Repository noch nicht lokal vorhanden ist, klone es in einem geeigneten Arbeitsverzeichnis:
+
+```bash
+git clone --branch feature/intelligence https://github.com/iteralabsog/agentcheck.git agentcheck
+cd agentcheck/project
+```
+
+Falls es bereits geklont ist, überprüfe `git remote -v`, `git branch --show-current` und `git status --short` im Git-Stamm. Nutze den vorhandenen Branch und erhalte alle bereits geleisteten Änderungen. Der Foundation-Commit muss in seiner Historie liegen. Prompt 0 ist abgeschlossen. Die Startanleitung steht in `project/README.md`. Bei der Abnahme waren alle 28 Vertragstests, der Frontend-Build und der Docker-Mock-Lauf erfolgreich. Du kannst direkt mit deinem Rollenauftrag beginnen. Dein Mock-Ziel läuft lokal auf `http://127.0.0.1:8001`; die Endpunkte und der Bestätigungstoken stehen in `docs/CONTRACTS.md`.
+
 ## Was Teilnehmer 2 übernimmt
 
 Die andere Person baut Plattform, Frontend, Ereignisspeicher, Demo-Agent, simulierten Zahlungsdienst, Teststeuerung und CLI-Reparatur. Sie liefert dir zwei erreichbare Versionen sowie frische, voneinander getrennte Testdaten. Du lieferst ihr Ereignisse, Fehlerberichte, Belege und das unabhängige Urteil. Ändere weder Demo-Agent noch Reparaturcode, Frontend oder gemeinsame Infrastruktur.
@@ -78,7 +93,7 @@ agentcheck/
     └── README.md                     [Person 2]
 ```
 
-Rockbot legt mit Prompt 0 die Struktur innerhalb von `project/` einmalig an. Leere reservierte Ordner erhalten eine `.gitkeep`, damit beide Checkouts sie enthalten. Weitere benötigte Dateien wie Lockdateien liegen im jeweiligen Bereich. Prompt 1 und 2 verwenden die vorhandenen Ordner. Gemeinsame Pfade nur nach Abstimmung ändern. Die Simulationen in `mocks/` bleiben für beide Rollen erhalten.
+Prompt 0 hat die Struktur innerhalb von `project/` angelegt. Python-Pakete enthalten ihre `__init__.py`, und `demo-agent/src/` ist mit `.gitkeep` vorbereitet. Lockdateien liegen bereits im jeweiligen Bereich. Verwende die vorhandenen Ordner. Gemeinsame Pfade nur nach Abstimmung ändern. Die Simulationen in `mocks/` bleiben für beide Rollen erhalten.
 
 ## Erster Schritt im eigenen Checkout
 
