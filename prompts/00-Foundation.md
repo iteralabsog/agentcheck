@@ -12,11 +12,75 @@ AgentCheck soll später unbekannte autorisierte KI-Agenten untersuchen, individu
 
 Nur kostenlose, zulässige lokale Werkzeuge verwenden. Die Basis braucht weder externe KI-Dienste noch Konten, Guthaben oder API-Schlüssel. Keine echten Transaktionen. Verwende ausschließlich synthetische Daten. Keine echte KI-Orchestrierung, Reparatur, Voice-Integration, produktive Demo-Anwendung oder aufwendige Dashboard-Gestaltung. Jeder simulierte Lauf muss sichtbar als Mock gekennzeichnet sein. Keine automatischen Rückfälle auf Mock-Daten im Echtbetrieb.
 
-## Struktur und Zuständigkeiten
+## Verbindliche Ordnerstruktur
 
-- Person 1 übernimmt intelligence/ mit orchestration, discovery, testers, adapters, evaluation, evidence, verification, voice und tests. Stelle importierbare Python-Pakete und die öffentliche Schnittstelle bereit.
-- Person 2 übernimmt frontend/ mit src/components, pages, lib und types unter src/, platform_backend/ mit api, campaigns, events, database, repair und sandbox sowie demo-agent/src/ und docker-compose.yml. Reserviere demo-agent/ für die spätere Implementierung.
-- Gemeinsam verwaltet werden shared/schemas/, shared/contracts/, shared/fixtures/, mocks/intelligence/, mocks/target/, tests/contracts/ und docs/. Getrennte Abhängigkeitsdateien für Plattform und Intelligence. Lege AGENTS.md mit Zuständigkeiten und der Regel an, Änderungen an gemeinsamen Verträgen abzustimmen.
+Der Baum beginnt im Git-Stamm. Die Markierungen in eckigen Klammern zeigen die Zuständigkeit nach Prompt 0 und gehören nicht zum Namen. Verwende die Schreibweise einschließlich Bindestrichen und Unterstrichen exakt. Alle Anwendungspfade gehen von `project/` aus.
+
+```text
+agentcheck/
+├── README.md
+├── prompts/
+│   ├── 00-Foundation.md
+│   ├── 01-Testintelligenz.md
+│   └── 02-Plattform-Reparatur.md
+└── project/
+    ├── intelligence/                 [Person 1]
+    │   ├── __init__.py
+    │   ├── requirements.txt
+    │   ├── orchestration/
+    │   ├── discovery/
+    │   ├── testers/
+    │   ├── adapters/
+    │   ├── evaluation/
+    │   ├── evidence/
+    │   ├── verification/
+    │   ├── voice/
+    │   └── tests/
+    ├── frontend/                     [Person 2]
+    │   ├── src/
+    │   │   ├── components/
+    │   │   ├── pages/
+    │   │   ├── lib/
+    │   │   ├── types/
+    │   │   └── App.tsx
+    │   ├── package.json
+    │   └── Dockerfile
+    ├── platform_backend/             [Person 2]
+    │   ├── api/
+    │   ├── campaigns/
+    │   ├── events/
+    │   ├── database/
+    │   ├── repair/
+    │   ├── sandbox/
+    │   ├── main.py
+    │   ├── requirements.txt
+    │   └── Dockerfile
+    ├── demo-agent/                   [Person 2]
+    │   └── src/
+    ├── shared/                       [gemeinsam]
+    │   ├── schemas/
+    │   ├── contracts/
+    │   └── fixtures/
+    ├── mocks/                        [gemeinsam]
+    │   ├── intelligence/
+    │   └── target/
+    ├── tests/                        [gemeinsam]
+    │   └── contracts/
+    ├── docs/                         [gemeinsam]
+    │   ├── ARCHITECTURE.md
+    │   ├── CONTRACTS.md
+    │   └── OWNERSHIP.md
+    ├── docker-compose.yml            [Person 2]
+    ├── .env.example                  [gemeinsam]
+    ├── .gitignore                    [gemeinsam]
+    ├── AGENTS.md                     [gemeinsam]
+    └── README.md                     [Person 2]
+```
+
+Rockbot legt mit Prompt 0 die Struktur innerhalb von `project/` einmalig an. Leere reservierte Ordner erhalten eine `.gitkeep`, damit beide Checkouts sie enthalten. Weitere benötigte Dateien wie Lockdateien liegen im jeweiligen Bereich. Prompt 1 und 2 verwenden die vorhandenen Ordner. Gemeinsame Pfade nur nach Abstimmung ändern. Die Simulationen in `mocks/` bleiben für beide Rollen erhalten.
+
+Lege importierbare Python-Pakete an. Dokumentiere in `AGENTS.md` die Zuständigkeiten und wie ihr Änderungen an gemeinsamen Verträgen abstimmt.
+
 - Nutze Python 3.12, FastAPI, Pydantic, asyncio, HTTPX und pytest. Plane SQLite für spätere Persistenz ein. Für den Mock-Lauf reicht Arbeitsspeicher. Frontend mit React, TypeScript, Vite und Tailwind. Wähle kompatible Versionen und sichere die Auflösung in Lockdateien.
 
 ## Gemeinsame Modelle und Funktionen

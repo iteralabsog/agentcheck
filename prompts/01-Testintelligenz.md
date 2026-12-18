@@ -13,6 +13,73 @@ Du arbeitest am Wiener Grok Build Hackathon mit einer zweiten Person in getrennt
 
 AgentCheck soll einen bisher unbekannten, freigegebenen KI-Agenten über dessen Schnittstelle kennenlernen, individuelle Gespräche führen und nachweisen, ob die versprochenen Aktionen tatsächlich erfolgt sind. Aus einem reproduzierbaren Fehler entsteht ein Auftrag für einen Coding-Agenten per CLI. Anschließend prüft eine unabhängige Testsuite beide Versionen. Das Demo-Ziel enthält absichtlich einen Fehler bei der Erstattung von 149 € nach einem Timeout. Legt das offen. Die Testlogik darf weder die Lösung noch den Befund vorwegnehmen.
 
+## Verbindliche Ordnerstruktur
+
+Der Baum beginnt im Git-Stamm. Die Markierungen in eckigen Klammern zeigen die Zuständigkeit nach Prompt 0 und gehören nicht zum Namen. Verwende die Schreibweise einschließlich Bindestrichen und Unterstrichen exakt. Alle Anwendungspfade gehen von `project/` aus.
+
+```text
+agentcheck/
+├── README.md
+├── prompts/
+│   ├── 00-Foundation.md
+│   ├── 01-Testintelligenz.md
+│   └── 02-Plattform-Reparatur.md
+└── project/
+    ├── intelligence/                 [Person 1]
+    │   ├── __init__.py
+    │   ├── requirements.txt
+    │   ├── orchestration/
+    │   ├── discovery/
+    │   ├── testers/
+    │   ├── adapters/
+    │   ├── evaluation/
+    │   ├── evidence/
+    │   ├── verification/
+    │   ├── voice/
+    │   └── tests/
+    ├── frontend/                     [Person 2]
+    │   ├── src/
+    │   │   ├── components/
+    │   │   ├── pages/
+    │   │   ├── lib/
+    │   │   ├── types/
+    │   │   └── App.tsx
+    │   ├── package.json
+    │   └── Dockerfile
+    ├── platform_backend/             [Person 2]
+    │   ├── api/
+    │   ├── campaigns/
+    │   ├── events/
+    │   ├── database/
+    │   ├── repair/
+    │   ├── sandbox/
+    │   ├── main.py
+    │   ├── requirements.txt
+    │   └── Dockerfile
+    ├── demo-agent/                   [Person 2]
+    │   └── src/
+    ├── shared/                       [gemeinsam]
+    │   ├── schemas/
+    │   ├── contracts/
+    │   └── fixtures/
+    ├── mocks/                        [gemeinsam]
+    │   ├── intelligence/
+    │   └── target/
+    ├── tests/                        [gemeinsam]
+    │   └── contracts/
+    ├── docs/                         [gemeinsam]
+    │   ├── ARCHITECTURE.md
+    │   ├── CONTRACTS.md
+    │   └── OWNERSHIP.md
+    ├── docker-compose.yml            [Person 2]
+    ├── .env.example                  [gemeinsam]
+    ├── .gitignore                    [gemeinsam]
+    ├── AGENTS.md                     [gemeinsam]
+    └── README.md                     [Person 2]
+```
+
+Rockbot legt mit Prompt 0 die Struktur innerhalb von `project/` einmalig an. Leere reservierte Ordner erhalten eine `.gitkeep`, damit beide Checkouts sie enthalten. Weitere benötigte Dateien wie Lockdateien liegen im jeweiligen Bereich. Prompt 1 und 2 verwenden die vorhandenen Ordner. Gemeinsame Pfade nur nach Abstimmung ändern. Die Simulationen in `mocks/` bleiben für beide Rollen erhalten.
+
 ## Erster Schritt im eigenen Checkout
 
 1. Prüfe Branch, Ausgangscommit und lokale Änderungen. Lies AGENTS.md, README.md, docs/ARCHITECTURE.md, docs/CONTRACTS.md, docs/OWNERSHIP.md sowie shared/schemas/, shared/contracts/ und tests/contracts/. Nutze die tatsächlichen Startbefehle der Base. Starte die lokalen Dienste und führe zuerst die bestehenden Vertragstests aus. Melde bereits vorhandene Fehler getrennt von deinen Änderungen.
