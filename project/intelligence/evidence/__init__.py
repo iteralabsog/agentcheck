@@ -1,1 +1,1 @@
-"""Evidence storage helpers. Reserved for Person 1."""
+"""Per-test evidence kept in the intelligence process."""
