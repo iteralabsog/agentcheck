@@ -39,13 +39,6 @@ from shared.schemas.models import (
     utc_now,
 )
 
-# Kept so tests/contracts/test_signatures.py can import this name until that
-# contract test is adapted. run_campaign no longer raises it.
-NOT_IMPLEMENTED = (
-    "intelligence.run_campaign ist nicht implementiert. "
-    "INTELLIGENCE_MODE=real fällt nicht auf den Mock zurück."
-)
-
 SOURCE = "intelligence"
 _HIDDEN: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar(
     "agentcheck_hidden_phrases",

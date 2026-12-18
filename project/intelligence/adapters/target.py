@@ -1,9 +1,10 @@
 """HTTP adapter for the target chat API and the runner's test control.
 
-Chat uses `base_url`. Fixture setup and the ledger use the control URL.
-`TargetConfig` only carries `base_url`, so the control host defaults to that
-same origin. Set `INTELLIGENCE_CONTROL_BASE_URL` to point the ledger and
-fixtures at another origin. The adapter does not know about refunds.
+Chat uses `base_url`. Fixture setup and the ledger use the same origin.
+The agreed demo leaves `INTELLIGENCE_CONTROL_BASE_URL` unset, so each version
+keeps fixtures and the ledger on its own chat host. Set the variable only when
+one shared control host should replace that default for every client in this
+process. The adapter does not know about refunds.
 """
 
 from __future__ import annotations

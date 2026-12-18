@@ -4,7 +4,6 @@ import pytest
 
 from intelligence import run_campaign as real_run
 from intelligence import verify as real_verify
-from intelligence.orchestration.campaign import NOT_IMPLEMENTED as RUN_MESSAGE
 from intelligence.verification.service import NOT_IMPLEMENTED as VERIFY_MESSAGE
 from mocks.intelligence import run_campaign as mock_run
 from mocks.intelligence import verify as mock_verify
@@ -27,15 +26,32 @@ def test_run_and_verify_share_signatures():
 
 
 @pytest.mark.asyncio
-async def test_real_functions_are_explicitly_unimplemented():
-    async def emit(event):
-        del event
+async def test_real_run_returns_a_campaign_and_unknown_suite_is_inconclusive():
+    seen = []
 
-    with pytest.raises(NotImplementedError, match="nicht implementiert"):
-        await real_run(sample_target_config(), emit)
-    with pytest.raises(NotImplementedError, match="nicht implementiert"):
-        await real_verify("suite", "http://baseline", "http://candidate", emit)
-    assert "Mock" in RUN_MESSAGE
+    async def emit(event):
+        seen.append(event)
+
+    result = await real_run(sample_target_config(), emit)
+    assert isinstance(result, CampaignResult)
+    assert result.mock is False
+    assert result.suite_id
+    assert all(finding.mock is False for finding in result.findings)
+    assert all("[MOCK]" not in finding.actual and "[MOCK]" not in finding.expected for finding in result.findings)
+    assert all(event.payload is not None and event.payload.get("mock") is False for event in seen)
+    assert all("[MOCK]" not in event.summary and not event.summary.startswith("[MOCK]") for event in seen)
+
+    seen.clear()
+    verdict = await real_verify("suite", "http://baseline", "http://candidate", emit)
+    assert isinstance(verdict, VerificationResult)
+    assert verdict.verdict == "inconclusive"
+    assert verdict.mock is False
+    assert verdict.suite_id == "suite"
+    assert [event.type.value for event in seen] == ["verification.started", "verification.finished"]
+    assert "nicht eingefroren" in seen[-1].summary
+    assert seen[-1].payload["verdict"] == "inconclusive"
+    assert seen[-1].payload["mock"] is False
+    assert all("[MOCK]" not in event.summary and not event.summary.startswith("[MOCK]") for event in seen)
     assert "Mock" in VERIFY_MESSAGE
 
 

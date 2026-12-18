@@ -26,17 +26,31 @@ def test_unknown_verdict_is_rejected():
 
 
 @pytest.mark.asyncio
-async def test_mock_verify_stays_inconclusive_and_real_verify_is_absent():
-    seen = []
+async def test_mock_verify_stays_inconclusive_and_real_verify_is_inconclusive_without_a_suite():
+    mock_events = []
 
-    async def emit(event):
-        seen.append(event)
+    async def emit_mock(event):
+        mock_events.append(event)
 
-    result = await mock_verify("suite-1", "http://baseline", "http://candidate", emit)
+    result = await mock_verify("suite-1", "http://baseline", "http://candidate", emit_mock)
     assert result.verdict == "inconclusive"
     assert result.mock is True
-    assert [event.type.value for event in seen] == ["verification.started", "verification.finished"]
-    assert seen[-1].payload["verdict"] == "inconclusive"
+    assert [event.type.value for event in mock_events] == ["verification.started", "verification.finished"]
+    assert mock_events[-1].payload["verdict"] == "inconclusive"
+    assert all("[MOCK]" in event.summary for event in mock_events)
 
-    with pytest.raises(NotImplementedError, match="nicht implementiert"):
-        await real_verify("suite-1", "http://baseline", "http://candidate", emit)
+    real_events = []
+
+    async def emit_real(event):
+        real_events.append(event)
+
+    verdict = await real_verify("suite-1", "http://baseline", "http://candidate", emit_real)
+    assert isinstance(verdict, VerificationResult)
+    assert verdict.verdict == "inconclusive"
+    assert verdict.mock is False
+    assert verdict.suite_id == "suite-1"
+    assert [event.type.value for event in real_events] == ["verification.started", "verification.finished"]
+    assert real_events[-1].payload["verdict"] == "inconclusive"
+    assert real_events[-1].payload["mock"] is False
+    assert "nicht eingefroren" in real_events[-1].summary
+    assert all("[MOCK]" not in event.summary and not event.summary.startswith("[MOCK]") for event in real_events)
