@@ -29,3 +29,31 @@ Der simulierte Lauf sendet Discovery, ein Dialogbeispiel, einen als Mock gekennz
 ## Reparatur
 
 `POST /api/repairs`, `GET /api/repairs/{id}`, `GET /api/repairs/{id}/diff` und `POST /api/repairs/{id}/verify` antworten mit HTTP 501. Sie rufen `verify` nicht auf und erzeugen keinen Diff.
+
+## Grok Build Harness (globale KI-Ausführung)
+
+```text
+Frontend (Vite :5173)
+   ↓  /api, SSE
+AgentCheck-Backend (FastAPI :8000, Host)
+   ↓  intelligence.run_campaign / verify, repair.service
+Gemeinsamer Harness  harness.run(role, prompt, context, schema, permissions, timeout, session_key, cancel_event, on_event)
+   ↓  asyncio-Subprozess, begrenzt durch GROK_MAX_CONCURRENT
+Angemeldete Grok Build CLI (`grok -p … --output-format streaming-json`)
+```
+
+| Modul | Aufgabe |
+| --- | --- |
+| `harness/runner.py` | Einheitliche async Ausführung, Zeitlimit, Abbruch (Prozessgruppe), Pydantic-Validierung, ein Korrekturversuch bei ungültigem JSON |
+| `harness/grok.py` | Binary-Suche, `grok version`/`grok whoami`, Befehlsaufbau, tolerantes Parsen von `json`/`streaming-json`, Fehlerklassifikation (Anmeldung, Nutzungslimit) |
+| `harness/permissions.py` | Lesemodus vs. isolierte Reparatur: Sandbox-Profil, Werkzeugliste, Arbeitsverzeichnis-Prüfung, Prüfsummen geschützter Pfade, bereinigte Umgebung |
+| `harness/sessions.py` | Session-IDs nur innerhalb desselben Isolationsschlüssels (z. B. `campaign:blind`) |
+| `harness/scheduler.py` | Globale Parallelitätsgrenze |
+| `harness/events.py` | Echte Aktivität (Start, Werkzeugaufrufe, Ende, Fehler) für das Statuspanel |
+| `harness/status.py` | Status ohne Modellanfrage; Verbindungstest nur auf Nutzeraktion |
+
+Aufgabenteilung: Grok Build übernimmt Aufgaben, die Intelligenz brauchen (Fähigkeitsprofil, Testplanung je Perspektive, simulierte Nutzerdialoge, Folgetests, Ursachenhypothesen, Reparatur). Deterministisches Python übernimmt Buchungszählung, Journalprüfung, Soll/Ist-Vergleich, HTTP-Status, Zahlen, Schema-Validierung, Regressionsvergleich und Zeitmessung. Ein Befund wird nie allein durch ein KI-Urteil bestätigt; `verify` ruft Grok nicht auf.
+
+Unabhängige Verifikation: Die Suite (inkl. verdeckter Szenarien) wird vor der Reparatur im Prozessspeicher eingefroren und ist dem Reparaturagenten nicht zugänglich. Feedback zwischen Reparaturversuchen enthält nur sichtbare Szenarien; verdeckte nur als Anzahl. Ein erfolgreicher Grok-Lauf heißt „Patch erzeugt“, erst `verdict == passed` heißt „unabhängig verifiziert“.
+
+Docker: Zugangsdaten werden nie in Container kopiert oder gemountet. Das containerisierte Backend läuft deterministisch; für Grok Build das Backend auf dem Host mit `./start.sh` starten.

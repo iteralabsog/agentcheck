@@ -1,1 +1,1 @@
-"""Model and target adapters. Reserved for Person 1."""
+"""HTTP target client and the optional model planner."""

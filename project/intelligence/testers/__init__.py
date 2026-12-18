@@ -1,1 +1,1 @@
-"""Blind, specification, and whitebox testers. Reserved for Person 1."""
+"""Scenario runner. Call `intelligence.testers.scenarios.run_scenario`."""
